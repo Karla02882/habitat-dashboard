@@ -15,6 +15,7 @@ EN_CASTELLANO = {
     "Project": "Obras", "Gasto": "Gastos (tabla antigua)",
     "Ingreso": "Ingresos (tabla antigua)", "KPI": "Indicadores",
     "Advisor": "Asesores", "Moroso": "Morosos", "Property": "Propiedades",
+    "Pending": "Pendientes por área",
     "Lead": "Leads", "MovimientoGasto": "Registro de movimientos",
     "OrdenCompra": "Órdenes de compra", "Proveedor": "Proveedores",
     "Material": "Materiales", "Inventory": "Inventario",

@@ -22,6 +22,7 @@ AXION_ENTITIES = ["Ingreso", "Gasto", "Sale", "Installment", "Moroso",
                   "PagoPersonal",
                   "MarketingActivity",
                   "Incident",
+                  "Pending",
                   "SaldoInicial",
                   "MarketingKPI", "Remuneracion"]
 OBRA_ENTITIES = ["BudgetItem", "Partida", "Valuation", "PagoPersonal"]

@@ -182,6 +182,29 @@ window.HOJA = {
             pct_entro: tc > 0 ? 100 * te / tc : 0, modalidad: mods};
     }
 
+    var libroCAC = ((D.libro || {}).filas) || {};
+    var catCAC = libroCAC.cat || [];
+    var rxCAC = /\b(MARKETING|PUBLICIDAD|CAPTACION|CAPTAR|ATRAER CLIENTES|ADQUISICION|PAUTA|ANUNCIOS?|LEADS?|CAMPAN\w*|PROMOCION|FERIAS?|VOLANTES?|PANELES?|GOOGLE ADS|FACEBOOK ADS|META ADS)\b/;
+    var gastosCAC = [], montoCAC = 0;
+    (libroCAC.f || []).forEach(function (r) {
+      if (r[7] !== "gasto" || (prefP && String(r[0] || "").indexOf(prefP) !== 0))
+        return;
+      var categoria = String(catCAC[r[2]] || "");
+      var concepto = String(r[3] || "");
+      var claveCAC = (categoria + " " + concepto).toUpperCase()
+        .replace(/[ÁÀÄÂ]/g, "A").replace(/[ÉÈËÊ]/g, "E")
+        .replace(/[ÍÌÏÎ]/g, "I").replace(/[ÓÒÖÔ]/g, "O")
+        .replace(/[ÚÙÜÛ]/g, "U").replace(/Ñ/g, "N");
+      if (!rxCAC.test(claveCAC)) return;
+      var filaCAC = {fecha: String(r[0] || ""), categoria: categoria,
+        concepto: concepto, monto: Number(r[4]) || 0};
+      gastosCAC.push(filaCAC);
+      montoCAC += filaCAC.monto;
+    });
+    var ventasCAC = Number(E.ventas) || 0;
+    var valorCAC = gastosCAC.length && ventasCAC > 0
+      ? montoCAC / ventasCAC : null;
+
     /* LOS DEUDORES VENCIDOS — siguen a período, razón social y proyecto. */
     var pref = prefP;
     var deudores = [];
@@ -501,6 +524,17 @@ window.HOJA = {
       (OBRA ? ' · solo con ese proyecto cargado' : '') + '</div>' +
       '<div class="d-pie">destino del gasto y cuentas</div></div>';
 
+    h += '<div class="d-carta d-abrible abrible" data-abre="d-cac" ' +
+      'aria-expanded="false" tabindex="0" role="button">' +
+      '<div class="d-cab"><span class="d-chip">◉</span>' +
+      '<span class="d-preg">¿Cuánto cuesta adquirir un cliente?</span></div>' +
+      '<div class="d-cifra">' + (valorCAC === null ? '—' : solesM(valorCAC)) + '</div>' +
+      '<div class="d-exacta">' + (valorCAC === null
+        ? (ventasCAC ? 'sin gastos de captación clasificados' : 'sin ventas cerradas') :
+          soles(montoCAC) + ' ÷ ' + ent(ventasCAC) + ' ventas cerradas') + '</div>' +
+      '<div class="d-pie">CAC · gastos de captación del Registro ÷ ventas AXION · ' +
+      esc(prefP || 'todos los años') + '</div></div>';
+
     var mesY = esMes ? pp.mes : mesTope;
     var tipoDe = function (u) {
       u = String(u || "").toUpperCase();
@@ -687,6 +721,7 @@ window.HOJA = {
       '<div class="detalle" id="det-d-caja"></div>' +
       '<div class="detalle" id="det-d-firmado"></div>' +
       '<div class="detalle" id="det-d-gastado"></div>' +
+      '<div class="detalle" id="det-d-cac"></div>' +
       '<div class="detalle" id="det-d-evol"></div>' +
       '<div class="detalle" id="det-d-neta"></div>' +
       '<div class="detalle" id="det-d-cierre"></div>' +
@@ -717,6 +752,39 @@ window.HOJA = {
     } else {
       h += '<div class="d-cifra" style="margin-top:8px">0</div>' +
         '<div class="d-exacta">cuotas vencidas con estos filtros</div>';
+    }
+    h += '</div>';
+
+    var PA = D.pendientes_area || {};
+    h += '<div class="d-carta">' +
+      '<h3 class="d-tit">Pendientes por área</h3>';
+    if (!PA.hay) {
+      h += '<p class="d-sub">No se pudo leer AXION · Pending. ' +
+        esc(PA.motivo || 'La entidad no devolvió datos.') + '</p>';
+    } else {
+      h += '<p class="d-sub">' + ent(PA.total || 0) +
+        ' pendientes abiertos · AXION · incluye todos los plazos, sin recorte por período.</p>';
+      if (!PA.total) {
+        h += '<div class="d-exacta">No hay pendientes abiertos.</div>';
+      } else {
+        h += '<div class="envoltura-tabla"><table class="datos"><thead><tr>' +
+          '<th>Área</th><th>Pendiente</th><th>Estado · tipo</th>' +
+          '<th>Responsable · proyecto</th><th>Fecha límite</th>' +
+          '</tr></thead><tbody>';
+        (PA.areas || []).forEach(function (grupo) {
+          (grupo.pendientes || []).forEach(function (x) {
+            h += '<tr><td class="obra">' + esc(grupo.area) + '</td>' +
+              '<td>' + esc(x.pendiente) + '</td>' +
+              '<td>' + esc(x.estado) + '<span class="ob-sub">' +
+              esc(x.tipo) + '</span></td>' +
+              '<td>' + esc(x.responsable) + '<span class="ob-sub">' +
+              esc(x.proyecto) + '</span></td>' +
+              '<td class="fecha">' + esc(x.fecha_limite || 'Sin fecha') +
+              '</td></tr>';
+          });
+        });
+        h += '</tbody></table></div>';
+      }
     }
     h += '</div>';
 
@@ -798,6 +866,8 @@ window.HOJA = {
     this._hayFiltro = hayFiltro; this._CE = D.caja_encadenada || {};
     this._anioCaja = anioCaja; this._prefP = prefP; this._P2 = P2;
     this._neta = neta; this._entro = entro; this._salio = salio;
+    this._cac = {gastos: gastosCAC, monto: montoCAC, ventas: ventasCAC,
+                 valor: valorCAC, periodo: prefP};
     return h;
   },
 
@@ -1362,6 +1432,43 @@ window.HOJA = {
           '<td class="num">' + soles(totE - inR.monto) + '</td></tr>';
       }
       return h + cierra;
+    }
+
+    if (id === "d-cac") {
+      var cac = this._cac || {};
+      var gastos = cac.gastos || [];
+      var colsCAC = [{rot: "Fecha"}, {rot: "Categoría"},
+                     {rot: "Concepto"}, {rot: "Gasto", num: true}];
+      var hCAC = t + '<h3>Costo de adquisición de cliente · ' +
+        esc(cac.periodo || "todos los años") + '</h3>' +
+        '<p class="d-sub">CAC = gastos de captación identificados en categoría/concepto ' +
+        'del Registro de Movimientos ÷ ventas cerradas AXION del mismo período. ' +
+        'Es un cálculo global y no sigue filtros de cuenta, razón social o proyecto.</p>' +
+        '<p class="d-sub">' + soles(cac.monto || 0) + ' ÷ ' +
+        ent(cac.ventas || 0) + ' ventas · CAC ' +
+        (cac.valor === null || cac.valor === undefined ? "no disponible" : soles(cac.valor)) +
+        '</p>' + cabeza(colsCAC);
+      if (!gastos.length) hCAC += filaNE(colsCAC);
+      gastos.slice(0, 100).forEach(function (x) {
+        hCAC += '<tr><td class="fecha">' + esc(x.fecha) + '</td>' +
+          '<td>' + esc(x.categoria || NE) + '</td>' +
+          '<td class="obra">' + esc(x.concepto || NE) + '</td>' +
+          '<td class="num">' + soles(x.monto) + '</td></tr>';
+      });
+      hCAC += '<tr class="total"><td class="obra">TOTAL · captación</td>' +
+        '<td></td><td>' + ent(gastos.length) + ' movimientos · ' +
+        ent(cac.ventas || 0) + ' ventas</td>' +
+        '<td class="num">' + soles(cac.monto || 0) + '</td></tr>' + cierra;
+      if (gastos.length > 100) {
+        hCAC += '<p class="mas">Se muestran 100 de ' +
+          ent(gastos.length) + ' movimientos clasificados.</p>';
+      }
+      if (!cac.ventas) {
+        hCAC += '<p class="mas">No hay ventas cerradas en el período para calcular el CAC.</p>';
+      } else if (!gastos.length) {
+        hCAC += '<p class="mas">No se identificaron egresos de captación por las palabras clave configuradas en categoría o concepto; no se interpreta como costo cero.</p>';
+      }
+      return hCAC;
     }
 
     if (id === "d-neta") {

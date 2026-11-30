@@ -18,6 +18,7 @@ import pandas as pd  # noqa: E402
 from src import (areas, asesores_axion, auditoria, cierre, cola_registro, crm,  # noqa: E402
                  control_cuentas, entre_cuentas, observaciones, proyeccion,
                  estado, ingest, incidencias, marketing_kpi,
+                 pendientes,
                  drill, estructura_ingreso, filas, filas_area, flujo_caja,
                  libro_gastos,
                  movimientos, periodo, reloj, rentabilidad, vencimientos,
@@ -636,6 +637,11 @@ def payload() -> dict:
 
     _paso("atención al cliente…")
     incidentes = _sin_caerse("incidencias (Atención al Cliente)", incidencias.filas, [])
+    _paso("pendientes por área…")
+    pendientes_area = _sin_caerse(
+        "pendientes por área (AXION · Pending)", pendientes.resumen,
+        {"hay": False, "total": 0, "areas": [],
+         "motivo": "no se pudo leer la entidad Pending"})
 
     _paso("filas para el filtro…")
     crudas = filas.todo()
@@ -682,6 +688,7 @@ def payload() -> dict:
         "crudas": crudas, "obras_filtro": obras_filtro,
         "ordenes_compra": ordenes,
         "incidentes": incidentes,
+        "pendientes_area": pendientes_area,
         "meses": meses, "nombres_mes": nombres,
         "resultados": res, "resultados_no": res_no,
         "metas": _sin_caerse("metas", lambda: cierre.metas().to_dict("records"), []),
