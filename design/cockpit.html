@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Habitat">
-<link rel="stylesheet" href="cockpit.css?v=1794668291">
+<link rel="stylesheet" href="cockpit.css?v=1796075329">
 </head>
 <body>
 <div class="envoltorio">
@@ -22,7 +22,7 @@
            alt="Habitat Inmobiliaria">
       <div class="hoja-nombre" id="hoja-nombre">Cockpit</div>
       <div class="cabecera-der" id="cab-der"
-           data-version="v20 · f18e44a · 2026-11-30">cargando…</div>
+           data-version="v21 · 0e2c84f · 2026-11-30">cargando…</div>
       <button class="btn-act" id="btn-act" title="Actualizar ahora" aria-label="Actualizar ahora">Actualizar ahora</button>
       <button class="btn-instalar" id="btn-instalar" type="button" title="Instalar la app" aria-label="Instalar la app" hidden>Instalar app</button>
       <a class="salir" id="salir" href="/salir" hidden>Salir</a>
@@ -723,7 +723,7 @@ window.REGISTRO = {};
         (dL !== null ? ' · leads ' + (dL >= 0 ? '+' : '') + fmt1(dL) + '%' : '') +
         '</div></div>';
 
-      h += '<div class="d-carta d-pos2 d-abrible abrible" data-abre="d-neta" ' +
+      h += '<div class="d-carta d-abrible abrible" data-abre="d-neta" ' +
         'aria-expanded="false" tabindex="0" role="button">' +
         '<div class="d-cab"><span class="d-chip">±</span>' +
         '<span class="d-preg">Caja neta del período</span></div>' +
@@ -787,6 +787,7 @@ window.REGISTRO = {};
       h += '</div>';
 
       var PA = D.pendientes_area || {};
+      this._pendientesArea = PA.areas || [];
       h += '<div class="d-carta">' +
         '<h3 class="d-tit">Pendientes por área</h3>';
       if (!PA.hay) {
@@ -794,18 +795,21 @@ window.REGISTRO = {};
           esc(PA.motivo || 'La entidad no devolvió datos.') + '</p>';
       } else {
         h += '<p class="d-sub">' + ent(PA.total || 0) +
-          ' pendientes abiertos · AXION · incluye todos los plazos, sin recorte por período.</p>';
+          ' pendientes · AXION · sin recorte por período.</p>';
         if (!PA.total) {
-          h += '<div class="d-exacta">No hay pendientes abiertos.</div>';
+          h += '<div class="d-exacta">No hay pendientes.</div>';
         } else {
-          h += '<div class="envoltura-tabla"><table class="datos"><thead><tr>' +
-            '<th>Área</th><th>Pendiente</th><th>Estado · tipo</th>' +
-            '<th>Responsable · proyecto</th><th>Fecha límite</th>' +
-            '</tr></thead><tbody>';
-          (PA.areas || []).forEach(function (grupo) {
-            (grupo.pendientes || []).forEach(function (x) {
-              h += '<tr><td class="obra">' + esc(grupo.area) + '</td>' +
-                '<td>' + esc(x.pendiente) + '</td>' +
+          this._pendientesArea.forEach(function (grupo, indice) {
+            var items = grupo.pendientes || [];
+            h += '<div class="pa-grupo"><div class="pa-cab"><strong>' +
+              esc(grupo.area) + '</strong><span>' +
+              ent(grupo.total || items.length) + ' pendientes</span></div>' +
+              '<div class="envoltura-tabla pa-envoltura"><table class="datos pa-tabla">' +
+              '<thead><tr><th>Pendiente</th><th>Estado · tipo</th>' +
+              '<th>Responsable · proyecto</th><th>Fecha límite</th>' +
+              '</tr></thead><tbody>';
+            items.slice(0, 4).forEach(function (x) {
+              h += '<tr><td>' + esc(x.pendiente) + '</td>' +
                 '<td>' + esc(x.estado) + '<span class="ob-sub">' +
                 esc(x.tipo) + '</span></td>' +
                 '<td>' + esc(x.responsable) + '<span class="ob-sub">' +
@@ -813,8 +817,15 @@ window.REGISTRO = {};
                 '<td class="fecha">' + esc(x.fecha_limite || 'Sin fecha') +
                 '</td></tr>';
             });
+            h += '</tbody></table></div>';
+            if (items.length > 4) {
+              h += '<button type="button" class="pa-mas abrible" data-abre="d-pendientes-' +
+                indice + '" aria-expanded="false">Ver los otros ' +
+                ent(items.length - 4) + ' pendientes</button>' +
+                '<div class="detalle" id="det-d-pendientes-' + indice + '"></div>';
+            }
+            h += '</div>';
           });
-          h += '</tbody></table></div>';
         }
       }
       h += '</div>';
@@ -1609,6 +1620,32 @@ window.REGISTRO = {};
           '<td class="num">' + soles((fu.atrasado || {}).monto || 0) + '</td>' +
           '<td class="num"></td></tr>';
         return hC + '</tbody></table></div>';
+      }
+
+      var pendienteArea = /^d-pendientes-(\d+)$/.exec(id);
+      if (pendienteArea) {
+        var grupoPendiente = (this._pendientesArea || [])[Number(pendienteArea[1])];
+        var pendientesResto = (grupoPendiente && grupoPendiente.pendientes || []).slice(4);
+        var hPend = t + '<h3>' +
+          esc(grupoPendiente ? grupoPendiente.area : "Pendientes") +
+          ' · otros pendientes</h3>';
+        if (!pendientesResto.length) {
+          return hPend + '<p class="d-sub">No hay más pendientes para mostrar.</p>';
+        }
+        hPend += '<div class="envoltura-tabla pa-envoltura">' +
+          '<table class="datos pa-tabla"><thead><tr>' +
+          '<th>Pendiente</th><th>Estado · tipo</th>' +
+          '<th>Responsable · proyecto</th><th>Fecha límite</th>' +
+          '</tr></thead><tbody>';
+        pendientesResto.forEach(function (x) {
+          hPend += '<tr><td>' + esc(x.pendiente) + '</td>' +
+            '<td>' + esc(x.estado) + '<span class="ob-sub">' +
+            esc(x.tipo) + '</span></td>' +
+            '<td>' + esc(x.responsable) + '<span class="ob-sub">' +
+            esc(x.proyecto) + '</span></td>' +
+            '<td class="fecha">' + esc(x.fecha_limite || "Sin fecha") + '</td></tr>';
+        });
+        return hPend + '</tbody></table></div>';
       }
 
       if (id === "d-firmado") {
@@ -16282,6 +16319,6 @@ window.REGISTRO = {};
 })();
 
 </script>
-<script src="cockpit.js?v=1794668291"></script>
+<script src="cockpit.js?v=1796075329"></script>
 </body>
 </html>

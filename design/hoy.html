@@ -681,7 +681,7 @@ window.HOJA = {
       (dL !== null ? ' · leads ' + (dL >= 0 ? '+' : '') + fmt1(dL) + '%' : '') +
       '</div></div>';
 
-    h += '<div class="d-carta d-pos2 d-abrible abrible" data-abre="d-neta" ' +
+    h += '<div class="d-carta d-abrible abrible" data-abre="d-neta" ' +
       'aria-expanded="false" tabindex="0" role="button">' +
       '<div class="d-cab"><span class="d-chip">±</span>' +
       '<span class="d-preg">Caja neta del período</span></div>' +
@@ -745,6 +745,7 @@ window.HOJA = {
     h += '</div>';
 
     var PA = D.pendientes_area || {};
+    this._pendientesArea = PA.areas || [];
     h += '<div class="d-carta">' +
       '<h3 class="d-tit">Pendientes por área</h3>';
     if (!PA.hay) {
@@ -752,18 +753,21 @@ window.HOJA = {
         esc(PA.motivo || 'La entidad no devolvió datos.') + '</p>';
     } else {
       h += '<p class="d-sub">' + ent(PA.total || 0) +
-        ' pendientes abiertos · AXION · incluye todos los plazos, sin recorte por período.</p>';
+        ' pendientes · AXION · sin recorte por período.</p>';
       if (!PA.total) {
-        h += '<div class="d-exacta">No hay pendientes abiertos.</div>';
+        h += '<div class="d-exacta">No hay pendientes.</div>';
       } else {
-        h += '<div class="envoltura-tabla"><table class="datos"><thead><tr>' +
-          '<th>Área</th><th>Pendiente</th><th>Estado · tipo</th>' +
-          '<th>Responsable · proyecto</th><th>Fecha límite</th>' +
-          '</tr></thead><tbody>';
-        (PA.areas || []).forEach(function (grupo) {
-          (grupo.pendientes || []).forEach(function (x) {
-            h += '<tr><td class="obra">' + esc(grupo.area) + '</td>' +
-              '<td>' + esc(x.pendiente) + '</td>' +
+        this._pendientesArea.forEach(function (grupo, indice) {
+          var items = grupo.pendientes || [];
+          h += '<div class="pa-grupo"><div class="pa-cab"><strong>' +
+            esc(grupo.area) + '</strong><span>' +
+            ent(grupo.total || items.length) + ' pendientes</span></div>' +
+            '<div class="envoltura-tabla pa-envoltura"><table class="datos pa-tabla">' +
+            '<thead><tr><th>Pendiente</th><th>Estado · tipo</th>' +
+            '<th>Responsable · proyecto</th><th>Fecha límite</th>' +
+            '</tr></thead><tbody>';
+          items.slice(0, 4).forEach(function (x) {
+            h += '<tr><td>' + esc(x.pendiente) + '</td>' +
               '<td>' + esc(x.estado) + '<span class="ob-sub">' +
               esc(x.tipo) + '</span></td>' +
               '<td>' + esc(x.responsable) + '<span class="ob-sub">' +
@@ -771,8 +775,15 @@ window.HOJA = {
               '<td class="fecha">' + esc(x.fecha_limite || 'Sin fecha') +
               '</td></tr>';
           });
+          h += '</tbody></table></div>';
+          if (items.length > 4) {
+            h += '<button type="button" class="pa-mas abrible" data-abre="d-pendientes-' +
+              indice + '" aria-expanded="false">Ver los otros ' +
+              ent(items.length - 4) + ' pendientes</button>' +
+              '<div class="detalle" id="det-d-pendientes-' + indice + '"></div>';
+          }
+          h += '</div>';
         });
-        h += '</tbody></table></div>';
       }
     }
     h += '</div>';
@@ -1567,6 +1578,32 @@ window.HOJA = {
         '<td class="num">' + soles((fu.atrasado || {}).monto || 0) + '</td>' +
         '<td class="num"></td></tr>';
       return hC + '</tbody></table></div>';
+    }
+
+    var pendienteArea = /^d-pendientes-(\d+)$/.exec(id);
+    if (pendienteArea) {
+      var grupoPendiente = (this._pendientesArea || [])[Number(pendienteArea[1])];
+      var pendientesResto = (grupoPendiente && grupoPendiente.pendientes || []).slice(4);
+      var hPend = t + '<h3>' +
+        esc(grupoPendiente ? grupoPendiente.area : "Pendientes") +
+        ' · otros pendientes</h3>';
+      if (!pendientesResto.length) {
+        return hPend + '<p class="d-sub">No hay más pendientes para mostrar.</p>';
+      }
+      hPend += '<div class="envoltura-tabla pa-envoltura">' +
+        '<table class="datos pa-tabla"><thead><tr>' +
+        '<th>Pendiente</th><th>Estado · tipo</th>' +
+        '<th>Responsable · proyecto</th><th>Fecha límite</th>' +
+        '</tr></thead><tbody>';
+      pendientesResto.forEach(function (x) {
+        hPend += '<tr><td>' + esc(x.pendiente) + '</td>' +
+          '<td>' + esc(x.estado) + '<span class="ob-sub">' +
+          esc(x.tipo) + '</span></td>' +
+          '<td>' + esc(x.responsable) + '<span class="ob-sub">' +
+          esc(x.proyecto) + '</span></td>' +
+          '<td class="fecha">' + esc(x.fecha_limite || "Sin fecha") + '</td></tr>';
+      });
+      return hPend + '</tbody></table></div>';
     }
 
     if (id === "d-firmado") {

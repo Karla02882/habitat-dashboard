@@ -1049,6 +1049,23 @@ tr.pb-sel .pb-barra span{background:var(--amarillo-600,#b8860b)}
 .d-fila3{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .d-carta h3.d-tit{font-family:"Sora","Inter",sans-serif;font-size:15px;font-weight:600;margin:0 0 2px}
 .d-sub{color:#6B7688;font-size:12.5px;margin:0 0 14px}
+.pa-grupo + .pa-grupo{margin-top:14px;padding-top:14px;border-top:1px solid #E7EBF2}
+.pa-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin-bottom:7px;color:#0D1F3C;font-size:12.5px}
+.pa-cab span{color:#6B7688;font-size:11.5px;white-space:nowrap}
+.pa-envoltura{overflow-x:hidden}
+table.datos.pa-tabla{width:100%;table-layout:fixed;font-size:12px}
+.pa-tabla th:nth-child(1){width:34%}
+.pa-tabla th:nth-child(2){width:18%}
+.pa-tabla th:nth-child(3){width:30%}
+.pa-tabla th:nth-child(4){width:18%}
+table.datos.pa-tabla th,table.datos.pa-tabla td{
+  padding:7px 8px;white-space:normal;overflow-wrap:anywhere;min-width:0}
+table.datos.pa-tabla td.fecha{white-space:normal}
+.pa-mas{margin-top:9px;padding:7px 10px;border:1px solid #DCE4F5;border-radius:8px;
+  background:#F6F8FD;color:#1B3A7A;font:600 11.5px "Inter",system-ui,sans-serif;
+  cursor:pointer}
+.pa-mas:hover{border-color:#1B3A7A;background:#EEF2FB}
 .d-leyenda{display:flex;gap:16px;font-size:12px;color:#6B7688;margin-bottom:8px}
 .d-leyenda i{width:10px;height:10px;border-radius:3px;display:inline-block;
   margin-right:6px;vertical-align:-1px}
@@ -1107,6 +1124,9 @@ tr.pb-sel .pb-barra span{background:var(--amarillo-600,#b8860b)}
   .d-kpis .d-exacta{font-size:11px;overflow-wrap:anywhere}
   .d-kpis .d-pie{margin-top:6px;font-size:11px;gap:4px 6px}
   .d-kpis .d-chispa{height:26px;margin-top:6px}
+  .pa-tabla{font-size:10.5px!important}
+  table.datos.pa-tabla th,table.datos.pa-tabla td{padding:6px 4px}
+  .pa-cab{font-size:12px}
 
   .d-top,.d-top tbody{display:block}
   .d-top tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;

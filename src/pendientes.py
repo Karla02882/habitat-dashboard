@@ -31,13 +31,11 @@ _CAMPOS = {
     "estado": ("status", "estado", "pending_status", "task_status",
                "estado_pendiente"),
 }
-_CERRADOS = {
-    "aprobado", "aprobada", "archivado", "archivada", "cancelado",
-    "cancelada", "completado", "completada", "cerrado", "cerrada",
-    "descartado", "descartada", "done", "completed", "closed",
-    "cancelled", "canceled", "finalizado", "finalizada", "realizado",
-    "realizada", "resuelto", "resuelta", "resolved", "terminado",
-    "terminada", "concluido", "concluida",
+_ESTADOS_PENDIENTES = {
+    "pendiente", "pendientes", "pendiente_del_dia", "pending", "abierto",
+    "abierta", "open", "en_proceso", "en_curso", "en_seguimiento",
+    "en_espera", "por_hacer", "no_iniciado", "asignado", "asignada",
+    "in_progress", "in_process", "in_review", "to_do",
 }
 
 
@@ -80,7 +78,7 @@ def _obtener(registro: dict, campo: str) -> str:
 
 def _abierto(fila: dict) -> bool:
     estado = _clave(fila["estado"])
-    return estado not in _CERRADOS
+    return estado in _ESTADOS_PENDIENTES
 
 
 def resumen() -> dict:
