@@ -22,7 +22,7 @@
            alt="Habitat Inmobiliaria">
       <div class="hoja-nombre" id="hoja-nombre">Cockpit</div>
       <div class="cabecera-der" id="cab-der"
-           data-version="v19 · 4cd8165 · 2026-11-19">cargando…</div>
+           data-version="v20 · f18e44a · 2026-11-30">cargando…</div>
       <button class="btn-act" id="btn-act" title="Actualizar ahora" aria-label="Actualizar ahora">Actualizar ahora</button>
       <button class="btn-instalar" id="btn-instalar" type="button" title="Instalar la app" aria-label="Instalar la app" hidden>Instalar app</button>
       <a class="salir" id="salir" href="/salir" hidden>Salir</a>
@@ -732,17 +732,6 @@ window.REGISTRO = {};
         '<div class="d-exacta">' + soles(neta) + '</div>' +
         '<div class="d-pie">ingresos menos gastos · del Registro</div></div>';
 
-      if (P2.hay) {
-        h += '<div class="d-carta d-pos3 d-abrible abrible" data-abre="d-cierre" ' +
-          'aria-expanded="false" tabindex="0" role="button">' +
-          '<div class="d-cab"><span class="d-chip">◔</span>' +
-          '<span class="d-preg">¿Cómo cierra el año?</span></div>' +
-          '<div class="d-cifra">' + solesM((P2.cierre || {}).al_ritmo || 0) + '</div>' +
-          '<div class="d-exacta">' + soles((P2.cierre || {}).al_ritmo || 0) +
-          ' al ritmo real de cobro</div>' +
-          '<div class="d-pie"><span class="d-tag ok">' +
-          solesM((P2.cierre || {}).techo || 0) + '</span>si se cobra todo lo programado</div></div>';
-      }
       h += '<div class="d-carta' + (modoMeta !== "no" ? ' d-abrible abrible" data-abre="d-meta" ' +
         'aria-expanded="false" tabindex="0" role="button"' : '"') + '>' +
         '<div class="d-cab"><span class="d-chip">◎</span><span class="d-preg">¿Llegamos a la meta?</span></div>' +
@@ -889,6 +878,18 @@ window.REGISTRO = {};
       vivos.forEach(function (m) {
         h += '<div class="detalle" id="det-d-m' + m.mes + '"></div>';
       });
+
+      if (P2.hay) {
+        h += '<div class="d-carta d-abrible abrible" data-abre="d-cierre" ' +
+          'aria-expanded="false" tabindex="0" role="button">' +
+          '<div class="d-cab"><span class="d-chip">◔</span>' +
+          '<span class="d-preg">¿Cómo cierra el año?</span></div>' +
+          '<div class="d-cifra">' + solesM((P2.cierre || {}).al_ritmo || 0) + '</div>' +
+          '<div class="d-exacta">' + soles((P2.cierre || {}).al_ritmo || 0) +
+          ' al ritmo real de cobro</div>' +
+          '<div class="d-pie"><span class="d-tag ok">' +
+          solesM((P2.cierre || {}).techo || 0) + '</span>si se cobra todo lo programado</div></div>';
+      }
 
       h += '</div>';
 

@@ -690,17 +690,6 @@ window.HOJA = {
       '<div class="d-exacta">' + soles(neta) + '</div>' +
       '<div class="d-pie">ingresos menos gastos · del Registro</div></div>';
 
-    if (P2.hay) {
-      h += '<div class="d-carta d-pos3 d-abrible abrible" data-abre="d-cierre" ' +
-        'aria-expanded="false" tabindex="0" role="button">' +
-        '<div class="d-cab"><span class="d-chip">◔</span>' +
-        '<span class="d-preg">¿Cómo cierra el año?</span></div>' +
-        '<div class="d-cifra">' + solesM((P2.cierre || {}).al_ritmo || 0) + '</div>' +
-        '<div class="d-exacta">' + soles((P2.cierre || {}).al_ritmo || 0) +
-        ' al ritmo real de cobro</div>' +
-        '<div class="d-pie"><span class="d-tag ok">' +
-        solesM((P2.cierre || {}).techo || 0) + '</span>si se cobra todo lo programado</div></div>';
-    }
     h += '<div class="d-carta' + (modoMeta !== "no" ? ' d-abrible abrible" data-abre="d-meta" ' +
       'aria-expanded="false" tabindex="0" role="button"' : '"') + '>' +
       '<div class="d-cab"><span class="d-chip">◎</span><span class="d-preg">¿Llegamos a la meta?</span></div>' +
@@ -847,6 +836,18 @@ window.HOJA = {
     vivos.forEach(function (m) {
       h += '<div class="detalle" id="det-d-m' + m.mes + '"></div>';
     });
+
+    if (P2.hay) {
+      h += '<div class="d-carta d-abrible abrible" data-abre="d-cierre" ' +
+        'aria-expanded="false" tabindex="0" role="button">' +
+        '<div class="d-cab"><span class="d-chip">◔</span>' +
+        '<span class="d-preg">¿Cómo cierra el año?</span></div>' +
+        '<div class="d-cifra">' + solesM((P2.cierre || {}).al_ritmo || 0) + '</div>' +
+        '<div class="d-exacta">' + soles((P2.cierre || {}).al_ritmo || 0) +
+        ' al ritmo real de cobro</div>' +
+        '<div class="d-pie"><span class="d-tag ok">' +
+        solesM((P2.cierre || {}).techo || 0) + '</span>si se cobra todo lo programado</div></div>';
+    }
 
     h += '</div>';
 

@@ -10,28 +10,34 @@ from . import ingest
 
 
 _CAMPOS = {
-    "area": ("area", "area_name", "responsible_area", "area_responsable",
-             "department"),
+    "area": ("area", "area_name", "area_label", "responsible_area",
+             "area_responsable", "department"),
     "tipo": ("type", "tipo", "pending_type", "tipo_pendiente"),
-    "pendiente": ("pending", "pendiente", "pendiente_del_dia", "pending_day",
-                  "pending_of_the_day", "pending_description", "pending_text",
-                  "task", "task_name", "task_description", "title",
-                  "description", "pendientes", "pending_items"),
+    "pendiente": ("pending", "pendiente", "pendiente_del_dia",
+                  "pending_day", "daily_pending", "daily_task",
+                  "pending_of_the_day", "pending_description",
+                  "description_pending", "pending_text", "pending_item",
+                  "pending_task", "task", "task_name", "task_title",
+                  "task_detail", "task_description", "title", "description",
+                  "details", "pendientes", "pending_items"),
     "proyecto": ("project", "proyecto", "project_name", "proyecto_nombre"),
-    "responsable": ("responsible", "responsable", "assigned_to", "owner",
-                    "assigned_user", "responsable_nombre"),
+    "responsable": ("responsible", "responsable", "responsible_name",
+                    "assigned_to", "owner", "assigned_user",
+                    "responsable_nombre"),
     "fecha_registro": ("registration_date", "fecha_registro", "created_date",
                        "created_at", "date_created"),
     "fecha_limite": ("deadline", "deadline_date", "due_date", "limit_date",
                      "fecha_limite", "fecha_vencimiento", "end_date"),
-    "estado": ("status", "estado"),
+    "estado": ("status", "estado", "pending_status", "task_status",
+               "estado_pendiente"),
 }
 _CERRADOS = {
     "aprobado", "aprobada", "archivado", "archivada", "cancelado",
     "cancelada", "completado", "completada", "cerrado", "cerrada",
     "descartado", "descartada", "done", "completed", "closed",
     "cancelled", "canceled", "finalizado", "finalizada", "realizado",
-    "realizada", "resuelto", "resuelta", "resolved",
+    "realizada", "resuelto", "resuelta", "resolved", "terminado",
+    "terminada", "concluido", "concluida",
 }
 
 
@@ -44,7 +50,9 @@ def _clave(valor: object) -> str:
 def _texto(valor: object) -> str:
     if isinstance(valor, dict):
         valor = (valor.get("name") or valor.get("label") or
-                 valor.get("title") or valor.get("value") or "")
+                 valor.get("title") or valor.get("value") or
+                 valor.get("pending") or valor.get("task") or
+                 valor.get("description") or valor.get("text") or "")
     if isinstance(valor, (list, tuple)):
         return " · ".join(filter(None, (_texto(x) for x in valor)))
     if valor is None or (isinstance(valor, float) and pd.isna(valor)):
@@ -103,7 +111,8 @@ def resumen() -> dict:
         fila["responsable"] = fila["responsable"] or "Sin responsable"
         fila["proyecto"] = fila["proyecto"] or "Sin proyecto"
         fila["estado"] = fila["estado"] or "Sin estado"
-        if fila["pendiente"] and _abierto(fila):
+        if _abierto(fila):
+            fila["pendiente"] = fila["pendiente"] or "Pendiente sin descripción"
             filas.append(fila)
 
     por_area: dict[str, list[dict]] = {}
