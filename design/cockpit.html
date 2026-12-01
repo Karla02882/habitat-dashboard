@@ -22,7 +22,7 @@
            alt="Habitat Inmobiliaria">
       <div class="hoja-nombre" id="hoja-nombre">Cockpit</div>
       <div class="cabecera-der" id="cab-der"
-           data-version="v21 · 0e2c84f · 2026-11-30">cargando…</div>
+           data-version="v22 · b024748 · 2026-11-30">cargando…</div>
       <button class="btn-act" id="btn-act" title="Actualizar ahora" aria-label="Actualizar ahora">Actualizar ahora</button>
       <button class="btn-instalar" id="btn-instalar" type="button" title="Instalar la app" aria-label="Instalar la app" hidden>Instalar app</button>
       <a class="salir" id="salir" href="/salir" hidden>Salir</a>
@@ -787,17 +787,22 @@ window.REGISTRO = {};
       h += '</div>';
 
       var PA = D.pendientes_area || {};
-      this._pendientesArea = PA.areas || [];
+      this._pendientesArea = this._filtrarPendientes(PA.areas, prefP);
+      var pendientesTotal = this._pendientesArea.reduce(function (total, grupo) {
+        return total + grupo.total;
+      }, 0);
+      var filtroPendientes = prefP ? "fecha límite del período" : "todos los períodos";
+      filtroPendientes += (RS || OBRA || TIPO) ? " · proyecto filtrado" : " · todos los proyectos";
       h += '<div class="d-carta">' +
         '<h3 class="d-tit">Pendientes por área</h3>';
       if (!PA.hay) {
         h += '<p class="d-sub">No se pudo leer AXION · Pending. ' +
           esc(PA.motivo || 'La entidad no devolvió datos.') + '</p>';
       } else {
-        h += '<p class="d-sub">' + ent(PA.total || 0) +
-          ' pendientes · AXION · sin recorte por período.</p>';
-        if (!PA.total) {
-          h += '<div class="d-exacta">No hay pendientes.</div>';
+        h += '<p class="d-sub">' + ent(pendientesTotal) +
+          ' pendientes · ' + esc(filtroPendientes) + '.</p>';
+        if (!pendientesTotal) {
+          h += '<div class="d-exacta">No hay pendientes para los filtros seleccionados.</div>';
         } else {
           this._pendientesArea.forEach(function (grupo, indice) {
             var items = grupo.pendientes || [];
@@ -1130,6 +1135,17 @@ window.REGISTRO = {};
         '</tbody></table></div>' +
         '';
       return h;
+    },
+
+    _filtrarPendientes: function (areas, prefijo) {
+      return (areas || []).map(function (grupo) {
+        var pendientes = (grupo.pendientes || []).filter(function (x) {
+          var fecha = String(x.fecha_limite || "");
+          return (!prefijo || fecha.indexOf(prefijo) === 0) &&
+            entraObra(String(x.proyecto || ""));
+        });
+        return {area: grupo.area, total: pendientes.length, pendientes: pendientes};
+      }).filter(function (grupo) { return grupo.total > 0; });
     },
 
     detalle: function (id, el) {
