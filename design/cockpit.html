@@ -22,7 +22,7 @@
            alt="Habitat Inmobiliaria">
       <div class="hoja-nombre" id="hoja-nombre">Cockpit</div>
       <div class="cabecera-der" id="cab-der"
-           data-version="v22 · b024748 · 2026-11-30">cargando…</div>
+           data-version="v23 · cdf2c6b · 2026-11-30">cargando…</div>
       <button class="btn-act" id="btn-act" title="Actualizar ahora" aria-label="Actualizar ahora">Actualizar ahora</button>
       <button class="btn-instalar" id="btn-instalar" type="button" title="Instalar la app" aria-label="Instalar la app" hidden>Instalar app</button>
       <a class="salir" id="salir" href="/salir" hidden>Salir</a>
@@ -226,23 +226,20 @@ window.REGISTRO = {};
 
       var libroCAC = ((D.libro || {}).filas) || {};
       var catCAC = libroCAC.cat || [];
-      var rxCAC = /\b(MARKETING|PUBLICIDAD|CAPTACION|CAPTAR|ATRAER CLIENTES|ADQUISICION|PAUTA|ANUNCIOS?|LEADS?|CAMPAN\w*|PROMOCION|FERIAS?|VOLANTES?|PANELES?|GOOGLE ADS|FACEBOOK ADS|META ADS)\b/;
+      var proyCAC = libroCAC.proyecto || [];
       var gastosCAC = [], montoCAC = 0;
       (libroCAC.f || []).forEach(function (r) {
         if (r[7] !== "gasto" || (prefP && String(r[0] || "").indexOf(prefP) !== 0))
           return;
         var categoria = String(catCAC[r[2]] || "");
         var concepto = String(r[3] || "");
-        var claveCAC = (categoria + " " + concepto).toUpperCase()
-          .replace(/[ÁÀÄÂ]/g, "A").replace(/[ÉÈËÊ]/g, "E")
-          .replace(/[ÍÌÏÎ]/g, "I").replace(/[ÓÒÖÔ]/g, "O")
-          .replace(/[ÚÙÜÛ]/g, "U").replace(/Ñ/g, "N");
-        if (!rxCAC.test(claveCAC)) return;
+        var proyecto = String(proyCAC[r[5]] || "");
+        if (!this._esGastoCAC(categoria, concepto, proyecto)) return;
         var filaCAC = {fecha: String(r[0] || ""), categoria: categoria,
-          concepto: concepto, monto: Number(r[4]) || 0};
+          concepto: concepto, proyecto: proyecto, monto: Number(r[4]) || 0};
         gastosCAC.push(filaCAC);
         montoCAC += filaCAC.monto;
-      });
+      }, this);
       var ventasCAC = Number(E.ventas) || 0;
       var valorCAC = gastosCAC.length && ventasCAC > 0
         ? montoCAC / ventasCAC : null;
@@ -1137,6 +1134,15 @@ window.REGISTRO = {};
       return h;
     },
 
+    _esGastoCAC: function (categoria, concepto, proyecto) {
+      var texto = (String(categoria || "") + " " + String(concepto || "") +
+        " " + String(proyecto || "")).toUpperCase()
+        .replace(/[ÁÀÄÂ]/g, "A").replace(/[ÉÈËÊ]/g, "E")
+        .replace(/[ÍÌÏÎ]/g, "I").replace(/[ÓÒÖÔ]/g, "O")
+        .replace(/[ÚÙÜÛ]/g, "U").replace(/Ñ/g, "N");
+      return /\b(MARKETING|PUBLICIDAD|CAPTACION|CAPTAR|ATRAER CLIENTES|ADQUISICION|PAUTA|ANUNCIOS?|LEADS?|CAMPAN\w*|PROMOCION|FERIAS?|VOLANTES?|PANELES?|GOOGLE ADS|FACEBOOK ADS|META ADS|I\s*\+\s*D|TIC|COMERCIAL)\b/.test(texto);
+    },
+
     _filtrarPendientes: function (areas, prefijo) {
       return (areas || []).map(function (grupo) {
         var pendientes = (grupo.pendientes || []).filter(function (x) {
@@ -1508,10 +1514,12 @@ window.REGISTRO = {};
         var cac = this._cac || {};
         var gastos = cac.gastos || [];
         var colsCAC = [{rot: "Fecha"}, {rot: "Categoría"},
-                       {rot: "Concepto"}, {rot: "Gasto", num: true}];
+                       {rot: "Concepto"}, {rot: "Proyecto"},
+                       {rot: "Gasto", num: true}];
         var hCAC = t + '<h3>Costo de adquisición de cliente · ' +
           esc(cac.periodo || "todos los años") + '</h3>' +
-          '<p class="d-sub">CAC = gastos de captación identificados en categoría/concepto ' +
+          '<p class="d-sub">CAC = gastos identificados en categoría, concepto o proyecto ' +
+          '(Marketing, I+D, TIC o Comercial) ' +
           'del Registro de Movimientos ÷ ventas cerradas AXION del mismo período. ' +
           'Es un cálculo global y no sigue filtros de cuenta, razón social o proyecto.</p>' +
           '<p class="d-sub">' + soles(cac.monto || 0) + ' ÷ ' +
@@ -1523,10 +1531,11 @@ window.REGISTRO = {};
           hCAC += '<tr><td class="fecha">' + esc(x.fecha) + '</td>' +
             '<td>' + esc(x.categoria || NE) + '</td>' +
             '<td class="obra">' + esc(x.concepto || NE) + '</td>' +
+            '<td>' + esc(x.proyecto || NE) + '</td>' +
             '<td class="num">' + soles(x.monto) + '</td></tr>';
         });
-        hCAC += '<tr class="total"><td class="obra">TOTAL · captación</td>' +
-          '<td></td><td>' + ent(gastos.length) + ' movimientos · ' +
+        hCAC += '<tr class="total"><td class="obra">TOTAL · adquisición</td>' +
+          '<td></td><td></td><td>' + ent(gastos.length) + ' movimientos · ' +
           ent(cac.ventas || 0) + ' ventas</td>' +
           '<td class="num">' + soles(cac.monto || 0) + '</td></tr>' + cierra;
         if (gastos.length > 100) {
@@ -1536,7 +1545,7 @@ window.REGISTRO = {};
         if (!cac.ventas) {
           hCAC += '<p class="mas">No hay ventas cerradas en el período para calcular el CAC.</p>';
         } else if (!gastos.length) {
-          hCAC += '<p class="mas">No se identificaron egresos de captación por las palabras clave configuradas en categoría o concepto; no se interpreta como costo cero.</p>';
+          hCAC += '<p class="mas">No se identificaron egresos de adquisición por las palabras clave configuradas en categoría, concepto o proyecto; no se interpreta como costo cero.</p>';
         }
         return hCAC;
       }
