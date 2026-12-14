@@ -22,7 +22,7 @@
            alt="Habitat Inmobiliaria">
       <div class="hoja-nombre" id="hoja-nombre">Cockpit</div>
       <div class="cabecera-der" id="cab-der"
-           data-version="v26 · 1524fa7 · 2026-12-14">cargando…</div>
+           data-version="v27 · c471d82 · 2026-12-14">cargando…</div>
       <button class="btn-act" id="btn-act" title="Actualizar ahora" aria-label="Actualizar ahora">Actualizar ahora</button>
       <button class="btn-instalar" id="btn-instalar" type="button" title="Instalar la app" aria-label="Instalar la app" hidden>Instalar app</button>
       <a class="salir" id="salir" href="/salir" hidden>Salir</a>
@@ -1141,39 +1141,65 @@ window.REGISTRO = {};
       return h;
     },
 
-    _decisionGastoCAC: function (categoria, concepto, proyecto) {
-      if (String(categoria || "").trim().toUpperCase() === "CAC") return "incluido";
-      var texto = (String(categoria || "") + " " + String(concepto || "") +
-        " " + String(proyecto || "")).toUpperCase()
+    _normalizarTextoCAC: function (texto) {
+      return String(texto || "").toUpperCase()
         .replace(/[ÁÀÄÂ]/g, "A").replace(/[ÉÈËÊ]/g, "E")
         .replace(/[ÍÌÏÎ]/g, "I").replace(/[ÓÒÖÔ]/g, "O")
-        .replace(/[ÚÙÜÛ]/g, "U").replace(/Ñ/g, "N");
+        .replace(/[ÚÙÜÛ]/g, "U").replace(/Ñ/g, "N")
+        .replace(/[^A-Z0-9+]+/g, " ").replace(/\s+/g, " ").trim();
+    },
+
+    _esGastoExcluidoCAC: function (texto) {
+      if (/\bITF\b|\bCONCRETERA\b/.test(texto)) return true;
+      if (/\bCOMISION\w*\b/.test(texto) &&
+          /\b(BANC\w*|BCP|BBVA|INTERBANK|SCOTIABANK|BANBIF|PICHINCHA)\b/.test(texto))
+        return true;
+      if (/\bPASAJE\w*\b/.test(texto) &&
+          /\b(MUNICIPAL\w*|MUNI|NOTARI[AO]\w*)\b/.test(texto))
+        return true;
+      if (/\bCAMBIO\b.*\b(DOLAR\w*|USD)\b|\b(DOLAR\w*|USD)\b.*\bCAMBIO\b|\bCASA DE CAMBIO\b/.test(texto))
+        return true;
+      return /\bCOMBUSTIBLE\b/.test(texto) && /\b(YEAN|JEAN)\b/.test(texto);
+    },
+
+    _decisionGastoCAC: function (categoria, concepto, proyecto) {
+      var conceptoNormal = this._normalizarTextoCAC(concepto);
+      var texto = this._normalizarTextoCAC(
+        String(categoria || "") + " " + String(concepto || "") + " " +
+        String(proyecto || ""));
+      if (this._esGastoExcluidoCAC(texto)) return "";
+      // Payroll needs a private allowlist; do not infer eligibility from a name here.
+      if (/\b(REMUNERACION\w*|SUELDO\w*|HONORARIO\w*)\b/.test(texto))
+        return "";
+      if (/\bPRESUPUESTO\b.*\bMARKETING\b|\bMARKETING\b.*\bPRESUPUESTO\b|\bI\s*\+\s*D\b|\bTIC\b/.test(conceptoNormal))
+        return "incluido";
+      if (String(categoria || "").trim().toUpperCase() === "CAC") return "incluido";
+      if (/\bCOMISION\w*\b/.test(texto)) return "incluido";
       if (/\b(MARKETING|PUBLICIDAD|CAPTACION|CAPTAR|ATRAER CLIENTES|ADQUISICION|PAUTA|ANUNCIOS?|LEADS?|CAMPAN\w*|PROMOCION|FERIAS?|VOLANTES?|PANELES?|GOOGLE ADS|FACEBOOK ADS|META ADS)\b/.test(texto))
         return "incluido";
-      if (/\b(I\s*\+\s*D|TIC|COMERCIAL|COMISION\w*|REMUNERACION\w*|HONORARIO\w*|SUELDO\w*|EVENTO\w*|COCTEL\w*|CATERING|BOCADITOS|MOBILIARIO|POSTER\w*|CABALLETE\w*|ATRILES?|GRABACION|IMPRESION\w*|VINIL\w*|BANNER\w*|COMPUTADORA\w*|IMPRESORA\w*|CELULAR\w*|TONER|TINTA|MANTENIMIENTO|INSTALACION|FILTROS?|REPARACION|MAQUINA\w*|COMIDA|ALMUERZO\w*|ALIMENT\w*|HOSPEDAJE|AGUA MINERAL|GALLETAS|CERVEZA|VINO|VERMOUTH|BEBIDAS?|FRUTOS|COMBUSTIBLE|PASAJE\w*|MOVILIDAD|TAXI|PARQUEO|ESTACIONAMIENTO|TRANSPORTE|LLANTA|VIAJE|FLETE)\b/.test(texto))
+      if (/\b(COMERCIAL|EVENTO\w*|COCTEL\w*|CATERING|BOCADITOS|MOBILIARIO|POSTER\w*|CABALLETE\w*|ATRILES?|GRABACION|IMPRESION\w*|VINIL\w*|BANNER\w*|COMPUTADORA\w*|IMPRESORA\w*|CELULAR\w*|TONER|TINTA|MANTENIMIENTO|INSTALACION|FILTROS?|REPARACION|MAQUINA\w*|COMIDA|ALMUERZO\w*|ALIMENT\w*|HOSPEDAJE|AGUA MINERAL|GALLETAS|CERVEZA|VINO|VERMOUTH|BEBIDAS?|FRUTOS|COMBUSTIBLE|PASAJE\w*|MOVILIDAD|TAXI|PARQUEO|ESTACIONAMIENTO|TRANSPORTE|LLANTA|VIAJE|FLETE)\b/.test(texto))
         return "validar";
       return "";
     },
 
     _clasificarGastoCAC: function (categoria, concepto, proyecto) {
-      var texto = (String(categoria || "") + " " + String(concepto || "") +
-        " " + String(proyecto || "")).toUpperCase()
-        .replace(/[ÁÀÄÂ]/g, "A").replace(/[ÉÈËÊ]/g, "E")
-        .replace(/[ÍÌÏÎ]/g, "I").replace(/[ÓÒÖÔ]/g, "O")
-        .replace(/[ÚÙÜÛ]/g, "U").replace(/Ñ/g, "N");
-      if (/\b(COMISION\w*)\b/.test(texto)) return "Comisiones de venta";
+      var conceptoNormal = this._normalizarTextoCAC(concepto);
+      var texto = this._normalizarTextoCAC(
+        String(categoria || "") + " " + String(concepto || "") + " " +
+        String(proyecto || ""));
+      if (/\bCOMISION\w*\b/.test(texto)) return "Comisiones de venta";
       if (/\b(REMUNERACION\w*|SUELDO\w*|HONORARIO\w*)\b/.test(texto))
         return "Remuneración comercial";
       if (/\b(CELULAR\w*|TELEFONO\w*)\b/.test(texto))
         return "Celulares de ventas";
-      if (/\b(PRESUPUESTO)\b/.test(texto))
+      if (/\bPRESUPUESTO\b.*\bMARKETING\b|\bMARKETING\b.*\bPRESUPUESTO\b|\bI\s*\+\s*D\b|\bTIC\b/.test(conceptoNormal))
         return "Marketing (presupuesto)";
       if (/\b(PUBLICIDAD|SENAL\w*|VINIL\w*|BANNER\w*|PANELES?|VOLANTES?|POSTER\w*|AFICHE\w*|IMPRESION\w*|GRABACION|GOOGLE ADS|FACEBOOK ADS|META ADS|PAUTA|ANUNCIOS?|LEADS?|CAMPAN\w*|PROMOCION|COMPUTADORA\w*|IMPRESORA\w*|TONER|TINTA|PC|MANTENIMIENTO|INSTALACION|MAQUINA\w*)\b/.test(texto))
         return "Publicidad, señalética y set de grabación";
       if (/\bJOYA VERDE\b/.test(texto))
         return "Tours Joya Verde";
       if (/\bMARKETING\b/.test(texto))
-        return "Marketing (presupuesto)";
+        return "Publicidad, señalética y set de grabación";
       if (/\b(COMBI\w*|COMBUSTIBLE|LLANTA|BUJIA)\b/.test(texto))
         return "Combi comercial";
       if (/\b(EVENTO\w*|COCTEL\w*|CATERING|BOCADITOS|MOBILIARIO|CABALLETE\w*|ATRILES?|LUMINARIAS?|COMIDA|ALMUERZO\w*|ALIMENT\w*|HOSPEDAJE|AGUA MINERAL|GALLETAS|CERVEZA|VINO|VERMOUTH|BEBIDAS?|FRUTOS|PASAJE\w*|MOVILIDAD|TAXI|TRANSPORTE|FLETE|COMPUTADORA\w*|IMPRESORA\w*|TONER|TINTA|MANTENIMIENTO|INSTALACION|FILTROS?|REPARACION|MAQUINA\w*)\b/.test(texto))
