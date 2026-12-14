@@ -22,7 +22,7 @@
            alt="Habitat Inmobiliaria">
       <div class="hoja-nombre" id="hoja-nombre">Cockpit</div>
       <div class="cabecera-der" id="cab-der"
-           data-version="v30 · bc0777f · 2026-12-14">cargando…</div>
+           data-version="v31 · b05ef0b · 2026-12-14">cargando…</div>
       <button class="btn-act" id="btn-act" title="Actualizar ahora" aria-label="Actualizar ahora">Actualizar ahora</button>
       <button class="btn-instalar" id="btn-instalar" type="button" title="Instalar la app" aria-label="Instalar la app" hidden>Instalar app</button>
       <a class="salir" id="salir" href="/salir" hidden>Salir</a>
@@ -1158,13 +1158,24 @@ window.REGISTRO = {};
       if (/\bCOMISION\w*\b/.test(texto) &&
           /\b(BANC\w*|BCP|BBVA|INTERBANK|SCOTIABANK|BANBIF|PICHINCHA)\b/.test(texto))
         return true;
+      if (/\bCOMISION\w*\b/.test(texto) &&
+          /\b(PAGO.*RECIBOS? DE LUZ|RECIBOS? DE LUZ)\b/.test(texto))
+        return true;
       if (/\bPASAJE\w*\b/.test(texto) &&
           /\b(SUNARP|MUNICIP\w*|MUNI|RR\s*PP|REGISTROS? PUBLICOS?|NOTARI[AO]\w*)\b/.test(texto))
         return true;
       if (/\bMANTENIMIENTO\b/.test(texto) && /\bTARJETA\b/.test(texto) &&
           /\bBCP\b/.test(texto))
         return true;
-      if (/\b(TARRAJE\w*|FALSO PISO|CONSTRUCCION|ACABADOS?|ACONDICIONAMIENTO)\b/.test(texto))
+      if (/\b(TARRAJE\w*|FALSO PISO|CONSTRUCCION|ACABADOS?|ACONDICIONAMIENTO|MAQUINARIA|MAQUINAS?|VOLQUETES?|DESMONTE|MANO DE OBRA|CAMIONETAS?|TANQUES? CISTERNA|CISTERNA)\b/.test(texto))
+        return true;
+      if (/\bMATERIALES? DE OBRA\b/.test(texto))
+        return true;
+      if (/\b(ANIVERSARIO\w*|CONCURSO\w*)\b/.test(texto))
+        return true;
+      if (/\bIMPRESION\w*\b.*\bRECIBOS?\b|\bRECIBOS?\b.*\bIMPRESION\w*\b/.test(texto))
+        return true;
+      if (/\bVINIL\w*\b/.test(texto) && /\b(CUADROS?|MARCOS?)\b/.test(texto))
         return true;
       if (/\bLEGALIZ\w*\b/.test(texto) && /\bFIRMA\w*\b/.test(texto))
         return true;
@@ -1172,7 +1183,7 @@ window.REGISTRO = {};
         return true;
       if (/\b(POSTVENTA|POST VENTA|POSTERIOR A LA VENTA|ENTREGA DE LOTES?|INDEPENDIZACION|PLANOS? TECNICOS?|DOCUMENTOS? TECNICOS?|GASTOS? PERSONALES?|DEVOLUCION\w*.*PASAJE\w*|REEMBOLSO\w*.*(PASAJE\w*|PERSONAL|EMPLEADO))\b/.test(texto))
         return true;
-      if (/\b(ADMINISTRATIV\w*|OPERATIV\w*|SERVICIOS? PUBLICOS?|SERVICIOS? DE (AGUA|LUZ|ELECTRICIDAD|ENERGIA|GAS)|INTERNET|TELEFONIA|RECIBO DE (LUZ|AGUA|ELECTRICIDAD)|ENERGIA ELECTRICA|REUNION DE PERSONAL|EVENTO INTERNO|CELEBRACION\w*|CUMPLEANOS?)\b/.test(texto))
+      if (/\b(ADMINISTRATIV\w*|OPERATIV\w*|SERVICIOS? PUBLICOS?|SERVICIOS? DE (AGUA|LUZ|ELECTRICIDAD|ENERGIA|GAS)|INTERNET|TELEFONIA|RECIBOS? DE (LUZ|AGUA|ELECTRICIDAD)|ENERGIA ELECTRICA|REUNION DE PERSONAL|EVENTO INTERNO|CELEBRACION\w*|CUMPLEANOS?)\b/.test(texto))
         return true;
       if (/\b(CABLEADO|MEDIDORES?|INSTALACION ELECTRICA|INSTALACION SANITARIA|LUMINARIAS?|EQUIPOS?|BANOS?|ESCALERAS?|PUERTAS?|PAREDES?)\b/.test(texto) &&
           /\b(MANTENIMIENTO|REPARACION\w*|INSTALACION|MATERIALES?|REPUESTOS?)\b/.test(texto))
@@ -1232,7 +1243,7 @@ window.REGISTRO = {};
       if (String(categoria || "").trim().toUpperCase() === "CAC") return "incluido";
       if (/\bCOMERCIAL\b/.test(texto)) return "incluido";
       if (/\bCOMISION\w*\b/.test(texto)) return "incluido";
-      if (/\b(MARKETING|PUBLICIDAD|PUBLICITARI\w*|CAPTACION|CAPTAR|ATRAER CLIENTES|ADQUISICION|PAUTA|ANUNCIOS?|ADS|LEADS?|CAMPAN\w*|PROMOCION|FERIAS?|EXPOSICION\w*|ACTIVACION\w*|VOLANTES?|FLYERS?|BROCHURES?|FOLLETOS?|PANELES?|BANNERS?|AFICHES?|GOOGLE ADS|FACEBOOK ADS|INSTAGRAM ADS|TIKTOK ADS|META ADS|CONTENIDO PUBLICITARIO|COMMUNITY MANAGER|MATERIAL PROMOCIONAL|DISENO PUBLICITARIO|DISENO GRAFICO)\b/.test(texto))
+      if (/\b(MARKETING|PUBLICIDAD|PUBLICITARI\w*|CAPTACION|CAPTAR|ATRAER CLIENTES|ADQUISICION|PAUTA|ANUNCIOS?|ADS|LEADS?|CAMPAN\w*|PROMOCION|FERIAS?|EXPOSICION\w*|ACTIVACION\w*|VOLANTES?|FLYERS?|BROCHURES?|FOLLETOS?|PANELES?|BANNERS?|POSTERAS?|AFICHES?|GOOGLE ADS|FACEBOOK ADS|INSTAGRAM ADS|TIKTOK ADS|META ADS|CONTENIDO PUBLICITARIO|COMMUNITY MANAGER|MATERIAL PROMOCIONAL|DISENO PUBLICITARIO|DISENO GRAFICO|SET DE GRABACION\w*|CATERING)\b/.test(texto))
         return "incluido";
       if (/\b(COMMUNITY MANAGER|SERVICIO DE MARKETING|GESTION DE REDES SOCIALES)\b/.test(texto))
         return "incluido";
