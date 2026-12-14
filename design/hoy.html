@@ -1107,7 +1107,11 @@ window.HOJA = {
       .replace(/[^A-Z0-9+]+/g, " ").replace(/\s+/g, " ").trim();
   },
 
-  _esGastoExcluidoCAC: function (texto, proyecto) {
+  _esGastoCampanaCAC: function (texto) {
+    return /\b(CAMPAN\w*|CAPTACION|CAPTAR|CLIENTES POTENCIALES|NUEVOS CLIENTES|LEADS?|ADQUISICION|FERIAS?|EXPOSICION\w*|ACTIVACION\w*|PROMOCION\w*|EVENTO\w* COMERCIAL|ADS|MATERIAL PROMOCIONAL)\b/.test(texto);
+  },
+
+  _esGastoExcluidoCAC: function (texto, proyecto, campana) {
     if (/\bITF\b|\bCONCRETERA\b/.test(texto)) return true;
     if (/\bCOMISION\w*\b/.test(texto) &&
         /\b(BANC\w*|BCP|BBVA|INTERBANK|SCOTIABANK|BANBIF|PICHINCHA)\b/.test(texto))
@@ -1118,13 +1122,52 @@ window.HOJA = {
     if (/\bMANTENIMIENTO\b/.test(texto) && /\bTARJETA\b/.test(texto) &&
         /\bBCP\b/.test(texto))
       return true;
-    if (/\bTARRAJE\w*\b|\bFALSO PISO\b/.test(texto)) return true;
+    if (/\b(TARRAJE\w*|FALSO PISO|CONSTRUCCION|ACABADOS?|ACONDICIONAMIENTO)\b/.test(texto))
+      return true;
     if (/\bLEGALIZ\w*\b/.test(texto) && /\bFIRMA\w*\b/.test(texto))
       return true;
     if (/\bFLETE\b/.test(texto) && /\bMATERIAL\w*\b/.test(texto))
       return true;
+    if (/\b(POSTVENTA|POST VENTA|POSTERIOR A LA VENTA|ENTREGA DE LOTES?|INDEPENDIZACION|PLANOS? TECNICOS?|DOCUMENTOS? TECNICOS?|GASTOS? PERSONALES?|DEVOLUCION\w*.*PASAJE\w*|REEMBOLSO\w*.*(PASAJE\w*|PERSONAL|EMPLEADO))\b/.test(texto))
+      return true;
+    if (/\b(ADMINISTRATIV\w*|OPERATIV\w*|SERVICIOS? PUBLICOS?|SERVICIOS? DE (AGUA|LUZ|ELECTRICIDAD|ENERGIA|GAS)|INTERNET|TELEFONIA|RECIBO DE (LUZ|AGUA|ELECTRICIDAD)|ENERGIA ELECTRICA|REUNION DE PERSONAL|EVENTO INTERNO|CELEBRACION\w*|CUMPLEANOS?)\b/.test(texto))
+      return true;
+    if (/\b(CABLEADO|MEDIDORES?|INSTALACION ELECTRICA|INSTALACION SANITARIA|LUMINARIAS?|EQUIPOS?|BANOS?|ESCALERAS?|PUERTAS?|PAREDES?)\b/.test(texto) &&
+        /\b(MANTENIMIENTO|REPARACION\w*|INSTALACION|MATERIALES?|REPUESTOS?)\b/.test(texto))
+      return true;
     if (proyecto && !/\b(SIN PROYECTO|NO APLICA|NINGUNO|NINGUNA)\b/.test(proyecto) &&
-        /\b(REPARACION\w*|REPARAR\w*)\b/.test(texto))
+        /\b(REPARACION\w*|REPARAR\w*|MANTENIMIENTO|CONSTRUCCION|ACABADOS?)\b/.test(texto))
+      return true;
+    if (proyecto && !/\b(SIN PROYECTO|NO APLICA|NINGUNO|NINGUNA)\b/.test(proyecto) &&
+        /\b(MATERIALES?|HERRAMIENTAS?|REPUESTOS?)\b/.test(texto) &&
+        /\b(OBRA|MANTENIMIENTO|REPARACION\w*|CONSTRUCCION|ACABADOS?)\b/.test(texto))
+      return true;
+    if (/\b(MATERIALES?|HERRAMIENTAS?|REPUESTOS?)\b/.test(texto) &&
+        !/\b(MATERIAL PROMOCIONAL|MATERIAL PUBLICITARIO|BANNERS?|FLYERS?|BROCHURES?|FOLLETOS?|VOLANTES?|PANELES?|AFICHES?)\b/.test(texto) &&
+        (!campana || (proyecto && !/\b(SIN PROYECTO|NO APLICA|NINGUNO|NINGUNA)\b/.test(proyecto))))
+      return true;
+    if (/\b(INMUEBLES?|DEPARTAMENTOS?|OFICINAS?|SALAS? DE REUNIONES?|ESPACIOS? DE TRABAJO)\b/.test(texto) &&
+        /\b(MANTENIMIENTO|REPARACION\w*|ACONDICIONAMIENTO|COMPRA|MOBILIARIO|INSTALACION)\b/.test(texto))
+      return true;
+    if (/\b(TRANSPORTE DE PERSONAL|TRASLADO DE PERSONAL|VEHICULOS? DE OBRA|COMBUSTIBLE DE OBRA|USO GENERAL)\b/.test(texto))
+      return true;
+    if (/\b(CELULAR\w*|TELEFONO\w*|PLAN TELEFONICO)\b/.test(texto) && !campana)
+      return true;
+    if (/\b(IMPRESORAS?|PLOTTERS?|TONER|TINTA)\b/.test(texto) && !campana)
+      return true;
+    if (/\b(COMPUTADORA\w*|PC|EQUIPOS?|MOBILIARIO|ACONDICIONAR|COMPRA)\b/.test(texto) &&
+        /\b(OFICINA|SALA DE REUNIONES|ESPACIO DE TRABAJO)\b/.test(texto))
+      return true;
+    if (/\b(ALMUERZOS?|DESAYUNOS?|REFRIGERIOS?|ALIMENTACION|HOSPEDAJE|VIATICOS?)\b/.test(texto) &&
+        !campana)
+      return true;
+    if (/\b(COMBUSTIBLE|GASOLINA|DIESEL|PETROLEO|MOVILIDAD|PASAJE\w*|TAXI|PARQUEO|ESTACIONAMIENTO|TRANSPORTE|LLANTA|BUJIA|COMBI\w*|VEHICULO\w*|VIAJE)\b/.test(texto) &&
+        !campana)
+      return true;
+    if (/\b(FLETE|ENCOMIENDA\w*)\b/.test(texto) &&
+        (/\b(OPERATIV\w*|OBRA|MATERIAL\w*)\b/.test(texto) || !campana))
+      return true;
+    if (/\b(MANTENIMIENTO|REPARACION\w*|REPARAR\w*|INSTALACION)\b/.test(texto) && !campana)
       return true;
     if (/\bCAMBIO\b.*\b(DOLAR\w*|USD)\b|\b(DOLAR\w*|USD)\b.*\bCAMBIO\b|\bCASA DE CAMBIO\b/.test(texto))
       return true;
@@ -1137,7 +1180,8 @@ window.HOJA = {
     var texto = this._normalizarTextoCAC(
       String(categoria || "") + " " + String(concepto || "") + " " +
       String(proyecto || ""));
-    if (this._esGastoExcluidoCAC(texto, proyectoNormal)) return "";
+    var campana = this._esGastoCampanaCAC(texto);
+    if (this._esGastoExcluidoCAC(texto, proyectoNormal, campana)) return "";
     // Payroll needs a private allowlist; do not infer eligibility from a name here.
     if (/\b(REMUNERACION\w*|SUELDO\w*|HONORARIO\w*)\b/.test(texto))
       return "";
@@ -1146,9 +1190,17 @@ window.HOJA = {
     if (String(categoria || "").trim().toUpperCase() === "CAC") return "incluido";
     if (/\bCOMERCIAL\b/.test(texto)) return "incluido";
     if (/\bCOMISION\w*\b/.test(texto)) return "incluido";
-    if (/\b(MARKETING|PUBLICIDAD|CAPTACION|CAPTAR|ATRAER CLIENTES|ADQUISICION|PAUTA|ANUNCIOS?|LEADS?|CAMPAN\w*|PROMOCION|FERIAS?|VOLANTES?|PANELES?|GOOGLE ADS|FACEBOOK ADS|META ADS)\b/.test(texto))
+    if (/\b(MARKETING|PUBLICIDAD|PUBLICITARI\w*|CAPTACION|CAPTAR|ATRAER CLIENTES|ADQUISICION|PAUTA|ANUNCIOS?|ADS|LEADS?|CAMPAN\w*|PROMOCION|FERIAS?|EXPOSICION\w*|ACTIVACION\w*|VOLANTES?|FLYERS?|BROCHURES?|FOLLETOS?|PANELES?|BANNERS?|AFICHES?|GOOGLE ADS|FACEBOOK ADS|INSTAGRAM ADS|TIKTOK ADS|META ADS|CONTENIDO PUBLICITARIO|COMMUNITY MANAGER|MATERIAL PROMOCIONAL|DISENO PUBLICITARIO|DISENO GRAFICO)\b/.test(texto))
       return "incluido";
+    if (/\b(COMMUNITY MANAGER|SERVICIO DE MARKETING|GESTION DE REDES SOCIALES)\b/.test(texto))
+      return "incluido";
+    if (/\b(AGENCIA|DISENADOR\w*|DISENADORA\w*)\b/.test(texto) &&
+        /\b(MARKETING|PUBLICIDAD|CAPTACION|CAMPAN\w*|PROMOCION|ADS|REDES SOCIALES|COMERCIAL)\b/.test(texto))
+      return "incluido";
+    if (/\bALQUILER\b/.test(texto) && campana) return "incluido";
     if (/\b(EVENTO\w*|COCTEL\w*|CATERING|BOCADITOS|MOBILIARIO|POSTER\w*|CABALLETE\w*|ATRILES?|GRABACION|IMPRESION\w*|VINIL\w*|BANNER\w*|COMPUTADORA\w*|IMPRESORA\w*|CELULAR\w*|TONER|TINTA|MANTENIMIENTO|INSTALACION|FILTROS?|REPARACION|MAQUINA\w*|COMIDA|ALMUERZO\w*|ALIMENT\w*|HOSPEDAJE|AGUA MINERAL|GALLETAS|CERVEZA|VINO|VERMOUTH|BEBIDAS?|FRUTOS|COMBUSTIBLE|PASAJE\w*|MOVILIDAD|TAXI|PARQUEO|ESTACIONAMIENTO|TRANSPORTE|LLANTA|VIAJE|FLETE)\b/.test(texto))
+      return "validar";
+    if (/\b(AGENCIA|DISENADOR\w*|DISENADORA\w*)\b/.test(texto))
       return "validar";
     return "";
   },
@@ -1161,19 +1213,21 @@ window.HOJA = {
     if (/\bCOMISION\w*\b/.test(texto)) return "Comisiones de venta";
     if (/\b(REMUNERACION\w*|SUELDO\w*|HONORARIO\w*)\b/.test(texto))
       return "Remuneración comercial";
-    if (/\b(CELULAR\w*|TELEFONO\w*)\b/.test(texto))
+    if (/\b(CELULAR\w*|TELEFONO\w*)\b/.test(texto) &&
+        this._esGastoCampanaCAC(texto))
       return "Celulares de ventas";
     if (/\bPRESUPUESTO\b.*\bMARKETING\b|\bMARKETING\b.*\bPRESUPUESTO\b|\bI\s*\+\s*D\b|\bTIC\b/.test(conceptoNormal))
       return "Marketing (presupuesto)";
-    if (/\b(PUBLICIDAD|SENAL\w*|VINIL\w*|BANNER\w*|PANELES?|VOLANTES?|POSTER\w*|AFICHE\w*|IMPRESION\w*|GRABACION|GOOGLE ADS|FACEBOOK ADS|META ADS|PAUTA|ANUNCIOS?|LEADS?|CAMPAN\w*|PROMOCION|COMPUTADORA\w*|IMPRESORA\w*|TONER|TINTA|PC|MANTENIMIENTO|INSTALACION|MAQUINA\w*)\b/.test(texto))
+    if (/\b(MARKETING|PUBLICIDAD|PUBLICITARI\w*|SENAL\w*|VINIL\w*|BANNER\w*|FLYERS?|BROCHURES?|FOLLETOS?|PANELES?|VOLANTES?|POSTER\w*|AFICHE\w*|IMPRESION\w*|CONTENIDO|DISENO|GRABACION|ADS|GOOGLE ADS|FACEBOOK ADS|INSTAGRAM ADS|TIKTOK ADS|META ADS|PAUTA|ANUNCIOS?|LEADS?|CAMPAN\w*|PROMOCION|COMMUNITY MANAGER|AGENCIA)\b/.test(texto))
       return "Publicidad, señalética y set de grabación";
     if (/\bJOYA VERDE\b/.test(texto))
       return "Tours Joya Verde";
     if (/\bMARKETING\b/.test(texto))
       return "Publicidad, señalética y set de grabación";
-    if (/\b(COMBI\w*|COMBUSTIBLE|LLANTA|BUJIA)\b/.test(texto))
+    if (/\b(COMBI\w*|COMBUSTIBLE|LLANTA|BUJIA)\b/.test(texto) &&
+        this._esGastoCampanaCAC(texto))
       return "Combi comercial";
-    if (/\b(EVENTO\w*|COCTEL\w*|CATERING|BOCADITOS|MOBILIARIO|CABALLETE\w*|ATRILES?|LUMINARIAS?|COMERCIAL|COMIDA|ALMUERZO\w*|ALIMENT\w*|HOSPEDAJE|AGUA MINERAL|GALLETAS|CERVEZA|VINO|VERMOUTH|BEBIDAS?|FRUTOS|PASAJE\w*|MOVILIDAD|TAXI|TRANSPORTE|FLETE|COMPUTADORA\w*|IMPRESORA\w*|TONER|TINTA|MANTENIMIENTO|INSTALACION|FILTROS?|REPARACION|MAQUINA\w*)\b/.test(texto))
+    if (/\b(EVENTO\w*|FERIAS?|EXPOSICION\w*|ACTIVACION\w*|COCTEL\w*|CATERING|BOCADITOS|MOBILIARIO|CABALLETE\w*|ATRILES?|LUMINARIAS?|COMERCIAL|COMIDA|ALMUERZO\w*|ALIMENT\w*|HOSPEDAJE|AGUA MINERAL|GALLETAS|CERVEZA|VINO|VERMOUTH|BEBIDAS?|FRUTOS|PASAJE\w*|MOVILIDAD|TAXI|TRANSPORTE|FLETE)\b/.test(texto))
       return "Eventos comerciales";
     return String(categoria || "").trim().toUpperCase() === "CAC"
       ? "Eventos comerciales" : "Publicidad, señalética y set de grabación";
