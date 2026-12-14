@@ -22,7 +22,7 @@
            alt="Habitat Inmobiliaria">
       <div class="hoja-nombre" id="hoja-nombre">Cockpit</div>
       <div class="cabecera-der" id="cab-der"
-           data-version="v27 · c471d82 · 2026-12-14">cargando…</div>
+           data-version="v28 · b49ee1d · 2026-12-14">cargando…</div>
       <button class="btn-act" id="btn-act" title="Actualizar ahora" aria-label="Actualizar ahora">Actualizar ahora</button>
       <button class="btn-instalar" id="btn-instalar" type="button" title="Instalar la app" aria-label="Instalar la app" hidden>Instalar app</button>
       <a class="salir" id="salir" href="/salir" hidden>Salir</a>
@@ -1592,62 +1592,49 @@ window.REGISTRO = {};
         }).sort(function (a, b) { return b.monto - a.monto; });
         var colsResumenCAC = [{rot: "Subcategoría"}, {rot: "Movimientos", num: true},
                               {rot: "Gasto", num: true}, {rot: "% del total", num: true}];
-        var colsCAC = [{rot: "Fecha"}, {rot: "Subcategoría"},
-                       {rot: "Concepto"}, {rot: "Gasto", num: true}];
+        var colsDetalleCAC = [{rot: "Fecha"}, {rot: "Concepto"},
+                              {rot: "Gasto", num: true}];
         var hCAC = t + '<h3>Costo de adquisición de cliente · ' +
-          esc(cac.periodo || "todos los años") + '</h3>' +
-          '<p class="d-sub">Se incluyen los movimientos marcados CAC y los identificados como captación ' +
-          'en el Registro de Movimientos. Los posibles gastos ambiguos quedan fuera hasta validarlos. ' +
-          'El CAC se divide entre las ventas cerradas AXION del mismo período. ' +
-          'Es un cálculo global y no sigue filtros de cuenta, razón social o proyecto.</p>' +
-          '<p class="d-sub">' + soles(cac.monto || 0) + ' ÷ ' +
-          ent(cac.ventas || 0) + ' ventas · CAC ' +
-          (cac.valor === null || cac.valor === undefined ? "no disponible" : soles(cac.valor)) +
-          '</p><h4>Resumen por subcategoría · de mayor a menor</h4>' + cabeza(colsResumenCAC);
+          esc(cac.periodo || "todos los años") + '</h3>' + cabeza(colsResumenCAC);
         if (!gruposCAC.length) hCAC += filaNE(colsResumenCAC);
         gruposCAC.forEach(function (x) {
-          hCAC += '<tr><td class="obra">' + esc(x.nombre) + '</td>' +
-            '<td class="num">' + ent(x.movimientos) + '</td>' +
+          var detalleGrupo = gastos.filter(function (g) {
+            return (g.clasificacion || "Otros gastos comerciales") === x.nombre;
+          });
+          var tablaDetalle = cabeza(colsDetalleCAC);
+          detalleGrupo.forEach(function (g) {
+            tablaDetalle += '<tr><td class="fecha">' + esc(g.fecha) + '</td>' +
+              '<td class="obra">' + esc(g.concepto || NE) + '</td>' +
+              '<td class="num">' + soles(g.monto) + '</td></tr>';
+          });
+          tablaDetalle += cierra;
+          var detalleOculto = '<td colspan="4">' + tablaDetalle + '</td>';
+          var celdasCAC = '<td class="num">' + ent(x.movimientos) + '</td>' +
             '<td class="num">' + soles(x.monto) + '</td>' +
             '<td class="num">' + (cac.monto ? fmt1(100 * x.monto / cac.monto) + '%' : '—') +
-            '</td></tr>';
+            '</td>';
+          hCAC += filaOtros(esc(x.nombre), celdasCAC, [detalleOculto]);
         });
-        hCAC += '<tr class="total"><td class="obra">TOTAL · adquisición</td>' +
-          '<td class="num">' + ent(gastos.length) + '</td><td class="num">' +
-          soles(cac.monto || 0) + '</td><td class="num">' +
-          (cac.monto ? '100%' : '—') + '</td></tr>' + cierra +
-          '<h4>Detalle de todos los gastos incluidos</h4>' + cabeza(colsCAC);
-        if (!gastos.length) hCAC += filaNE(colsCAC);
-        gastos.forEach(function (x) {
-          hCAC += '<tr><td class="fecha">' + esc(x.fecha) + '</td>' +
-            '<td>' + esc(x.clasificacion || "Otros gastos comerciales") + '</td>' +
-            '<td class="obra">' + esc(x.concepto || NE) + '</td>' +
-            '<td class="num">' + soles(x.monto) + '</td></tr>';
-        });
-        hCAC += '<tr class="total"><td class="obra">TOTAL · adquisición</td>' +
-          '<td></td><td>' + ent(gastos.length) + ' movimientos · ' +
-          ent(cac.ventas || 0) + ' ventas</td>' +
-          '<td class="num">' + soles(cac.monto || 0) + '</td></tr>' + cierra;
         if (pendientesCAC.length) {
-          var colsPendCAC = [{rot: "Fecha"}, {rot: "Subcategoría"},
+          var colsPendCAC = [{rot: "Fecha"}, {rot: "Subcategoría propuesta"},
                              {rot: "Concepto"}, {rot: "Gasto", num: true}];
-          hCAC += '<h4>Gastos posibles por validar · no sumados al CAC</h4>' +
-            '<p class="mas">Confirma cuáles corresponden a adquisición de clientes para incluirlos. ' +
-            ent(pendientesCAC.length) + ' movimientos pendientes.</p>' +
-            cabeza(colsPendCAC);
+          var tablaPendCAC = cabeza(colsPendCAC);
           pendientesCAC.forEach(function (x) {
-            hCAC += '<tr><td class="fecha">' + esc(x.fecha) + '</td>' +
-              '<td>' + esc(x.clasificacion || "Otros gastos comerciales") + '</td>' +
+            tablaPendCAC += '<tr><td class="fecha">' + esc(x.fecha) + '</td>' +
+              '<td>' + esc(x.clasificacion || "Por validar") + '</td>' +
               '<td class="obra">' + esc(x.concepto || NE) + '</td>' +
               '<td class="num">' + soles(x.monto) + '</td></tr>';
           });
-          hCAC += cierra;
+          tablaPendCAC += cierra;
+          hCAC += filaOtros('Por validar · no incluido en el CAC',
+            '<td class="num">' + ent(pendientesCAC.length) + '</td>' +
+            '<td class="num">—</td><td class="num">—</td>',
+            ['<td colspan="4">' + tablaPendCAC + '</td>']);
         }
-        if (!cac.ventas) {
-          hCAC += '<p class="mas">No hay ventas cerradas en el período para calcular el CAC.</p>';
-        } else if (!gastos.length) {
-          hCAC += '<p class="mas">No se identificaron egresos de adquisición por las palabras clave configuradas en categoría, concepto o proyecto; no se interpreta como costo cero.</p>';
-        }
+        hCAC += '<tr class="total"><td class="obra">TOTAL · adquisición</td>' +
+          '<td class="num">' + ent(gastos.length) + '</td><td class="num">' +
+          soles(cac.monto || 0) + '</td><td class="num">' +
+          (cac.monto ? '100%' : '—') + '</td></tr>' + cierra;
         return hCAC;
       }
 
