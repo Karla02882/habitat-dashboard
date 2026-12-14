@@ -22,7 +22,7 @@
            alt="Habitat Inmobiliaria">
       <div class="hoja-nombre" id="hoja-nombre">Cockpit</div>
       <div class="cabecera-der" id="cab-der"
-           data-version="v25 · abfb83b · 2026-12-14">cargando…</div>
+           data-version="v26 · 1524fa7 · 2026-12-14">cargando…</div>
       <button class="btn-act" id="btn-act" title="Actualizar ahora" aria-label="Actualizar ahora">Actualizar ahora</button>
       <button class="btn-instalar" id="btn-instalar" type="button" title="Instalar la app" aria-label="Instalar la app" hidden>Instalar app</button>
       <a class="salir" id="salir" href="/salir" hidden>Salir</a>
@@ -574,10 +574,9 @@ window.REGISTRO = {};
         '<div class="d-cab"><span class="d-chip">◉</span>' +
         '<span class="d-preg">¿Cuánto cuesta adquirir un cliente?</span></div>' +
         '<div class="d-cifra">' + (valorCAC === null ? '—' : solesM(valorCAC)) + '</div>' +
-        '<div class="d-exacta">' + (valorCAC === null
-          ? (ventasCAC ? 'sin gastos de captación clasificados' : 'sin ventas cerradas') :
-            soles(montoCAC) + ' ÷ ' + ent(ventasCAC) + ' ventas cerradas') + '</div>' +
-        '<div class="d-pie">CAC · gastos confirmados ÷ ventas AXION' +
+        '<div class="d-exacta">Gasto total CAC: ' + soles(montoCAC) + '</div>' +
+        '<div class="d-pie">CAC por venta · gastos confirmados ÷ ' +
+        ent(ventasCAC) + ' ventas AXION' +
         (gastosPendCAC.length ? ' · ' + ent(gastosPendCAC.length) + ' por validar' : '') + ' · ' +
         esc(prefP || 'todos los años') + '</div></div>';
 
