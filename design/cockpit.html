@@ -22,7 +22,7 @@
            alt="Habitat Inmobiliaria">
       <div class="hoja-nombre" id="hoja-nombre">Cockpit</div>
       <div class="cabecera-der" id="cab-der"
-           data-version="v28 · b49ee1d · 2026-12-14">cargando…</div>
+           data-version="v29 · 007491c · 2026-12-14">cargando…</div>
       <button class="btn-act" id="btn-act" title="Actualizar ahora" aria-label="Actualizar ahora">Actualizar ahora</button>
       <button class="btn-instalar" id="btn-instalar" type="button" title="Instalar la app" aria-label="Instalar la app" hidden>Instalar app</button>
       <a class="salir" id="salir" href="/salir" hidden>Salir</a>
@@ -1149,13 +1149,24 @@ window.REGISTRO = {};
         .replace(/[^A-Z0-9+]+/g, " ").replace(/\s+/g, " ").trim();
     },
 
-    _esGastoExcluidoCAC: function (texto) {
+    _esGastoExcluidoCAC: function (texto, proyecto) {
       if (/\bITF\b|\bCONCRETERA\b/.test(texto)) return true;
       if (/\bCOMISION\w*\b/.test(texto) &&
           /\b(BANC\w*|BCP|BBVA|INTERBANK|SCOTIABANK|BANBIF|PICHINCHA)\b/.test(texto))
         return true;
       if (/\bPASAJE\w*\b/.test(texto) &&
-          /\b(MUNICIPAL\w*|MUNI|NOTARI[AO]\w*)\b/.test(texto))
+          /\b(SUNARP|MUNICIP\w*|MUNI|RR\s*PP|REGISTROS? PUBLICOS?|NOTARI[AO]\w*)\b/.test(texto))
+        return true;
+      if (/\bMANTENIMIENTO\b/.test(texto) && /\bTARJETA\b/.test(texto) &&
+          /\bBCP\b/.test(texto))
+        return true;
+      if (/\bTARRAJE\w*\b|\bFALSO PISO\b/.test(texto)) return true;
+      if (/\bLEGALIZ\w*\b/.test(texto) && /\bFIRMA\w*\b/.test(texto))
+        return true;
+      if (/\bFLETE\b/.test(texto) && /\bMATERIAL\w*\b/.test(texto))
+        return true;
+      if (proyecto && !/\b(SIN PROYECTO|NO APLICA|NINGUNO|NINGUNA)\b/.test(proyecto) &&
+          /\b(REPARACION\w*|REPARAR\w*)\b/.test(texto))
         return true;
       if (/\bCAMBIO\b.*\b(DOLAR\w*|USD)\b|\b(DOLAR\w*|USD)\b.*\bCAMBIO\b|\bCASA DE CAMBIO\b/.test(texto))
         return true;
@@ -1164,20 +1175,22 @@ window.REGISTRO = {};
 
     _decisionGastoCAC: function (categoria, concepto, proyecto) {
       var conceptoNormal = this._normalizarTextoCAC(concepto);
+      var proyectoNormal = this._normalizarTextoCAC(proyecto);
       var texto = this._normalizarTextoCAC(
         String(categoria || "") + " " + String(concepto || "") + " " +
         String(proyecto || ""));
-      if (this._esGastoExcluidoCAC(texto)) return "";
+      if (this._esGastoExcluidoCAC(texto, proyectoNormal)) return "";
       // Payroll needs a private allowlist; do not infer eligibility from a name here.
       if (/\b(REMUNERACION\w*|SUELDO\w*|HONORARIO\w*)\b/.test(texto))
         return "";
       if (/\bPRESUPUESTO\b.*\bMARKETING\b|\bMARKETING\b.*\bPRESUPUESTO\b|\bI\s*\+\s*D\b|\bTIC\b/.test(conceptoNormal))
         return "incluido";
       if (String(categoria || "").trim().toUpperCase() === "CAC") return "incluido";
+      if (/\bCOMERCIAL\b/.test(texto)) return "incluido";
       if (/\bCOMISION\w*\b/.test(texto)) return "incluido";
       if (/\b(MARKETING|PUBLICIDAD|CAPTACION|CAPTAR|ATRAER CLIENTES|ADQUISICION|PAUTA|ANUNCIOS?|LEADS?|CAMPAN\w*|PROMOCION|FERIAS?|VOLANTES?|PANELES?|GOOGLE ADS|FACEBOOK ADS|META ADS)\b/.test(texto))
         return "incluido";
-      if (/\b(COMERCIAL|EVENTO\w*|COCTEL\w*|CATERING|BOCADITOS|MOBILIARIO|POSTER\w*|CABALLETE\w*|ATRILES?|GRABACION|IMPRESION\w*|VINIL\w*|BANNER\w*|COMPUTADORA\w*|IMPRESORA\w*|CELULAR\w*|TONER|TINTA|MANTENIMIENTO|INSTALACION|FILTROS?|REPARACION|MAQUINA\w*|COMIDA|ALMUERZO\w*|ALIMENT\w*|HOSPEDAJE|AGUA MINERAL|GALLETAS|CERVEZA|VINO|VERMOUTH|BEBIDAS?|FRUTOS|COMBUSTIBLE|PASAJE\w*|MOVILIDAD|TAXI|PARQUEO|ESTACIONAMIENTO|TRANSPORTE|LLANTA|VIAJE|FLETE)\b/.test(texto))
+      if (/\b(EVENTO\w*|COCTEL\w*|CATERING|BOCADITOS|MOBILIARIO|POSTER\w*|CABALLETE\w*|ATRILES?|GRABACION|IMPRESION\w*|VINIL\w*|BANNER\w*|COMPUTADORA\w*|IMPRESORA\w*|CELULAR\w*|TONER|TINTA|MANTENIMIENTO|INSTALACION|FILTROS?|REPARACION|MAQUINA\w*|COMIDA|ALMUERZO\w*|ALIMENT\w*|HOSPEDAJE|AGUA MINERAL|GALLETAS|CERVEZA|VINO|VERMOUTH|BEBIDAS?|FRUTOS|COMBUSTIBLE|PASAJE\w*|MOVILIDAD|TAXI|PARQUEO|ESTACIONAMIENTO|TRANSPORTE|LLANTA|VIAJE|FLETE)\b/.test(texto))
         return "validar";
       return "";
     },
@@ -1202,7 +1215,7 @@ window.REGISTRO = {};
         return "Publicidad, señalética y set de grabación";
       if (/\b(COMBI\w*|COMBUSTIBLE|LLANTA|BUJIA)\b/.test(texto))
         return "Combi comercial";
-      if (/\b(EVENTO\w*|COCTEL\w*|CATERING|BOCADITOS|MOBILIARIO|CABALLETE\w*|ATRILES?|LUMINARIAS?|COMIDA|ALMUERZO\w*|ALIMENT\w*|HOSPEDAJE|AGUA MINERAL|GALLETAS|CERVEZA|VINO|VERMOUTH|BEBIDAS?|FRUTOS|PASAJE\w*|MOVILIDAD|TAXI|TRANSPORTE|FLETE|COMPUTADORA\w*|IMPRESORA\w*|TONER|TINTA|MANTENIMIENTO|INSTALACION|FILTROS?|REPARACION|MAQUINA\w*)\b/.test(texto))
+      if (/\b(EVENTO\w*|COCTEL\w*|CATERING|BOCADITOS|MOBILIARIO|CABALLETE\w*|ATRILES?|LUMINARIAS?|COMERCIAL|COMIDA|ALMUERZO\w*|ALIMENT\w*|HOSPEDAJE|AGUA MINERAL|GALLETAS|CERVEZA|VINO|VERMOUTH|BEBIDAS?|FRUTOS|PASAJE\w*|MOVILIDAD|TAXI|TRANSPORTE|FLETE|COMPUTADORA\w*|IMPRESORA\w*|TONER|TINTA|MANTENIMIENTO|INSTALACION|FILTROS?|REPARACION|MAQUINA\w*)\b/.test(texto))
         return "Eventos comerciales";
       return String(categoria || "").trim().toUpperCase() === "CAC"
         ? "Eventos comerciales" : "Publicidad, señalética y set de grabación";
