@@ -194,8 +194,8 @@ window.HOJA = {
       var proyecto = String(proyCAC[r[5]] || "");
       var decisionCAC = this._decisionGastoCAC(categoria, concepto, proyecto);
       if (!decisionCAC) return;
-      var filaCAC = {fecha: String(r[0] || ""), categoria: categoria,
-        concepto: concepto, proyecto: proyecto, monto: Number(r[4]) || 0,
+      var filaCAC = {fecha: String(r[0] || ""),
+        concepto: concepto, monto: Number(r[4]) || 0,
         clasificacion: this._clasificarGastoCAC(categoria, concepto, proyecto)};
       if (decisionCAC === "validar") gastosPendCAC.push(filaCAC);
       else {
@@ -1120,19 +1120,25 @@ window.HOJA = {
       .replace(/[ÁÀÄÂ]/g, "A").replace(/[ÉÈËÊ]/g, "E")
       .replace(/[ÍÌÏÎ]/g, "I").replace(/[ÓÒÖÔ]/g, "O")
       .replace(/[ÚÙÜÛ]/g, "U").replace(/Ñ/g, "N");
-    if (/\b(COMISION\w*|REMUNERACION\w*|HONORARIO\w*|SUELDO\w*)\b/.test(texto))
-      return "Comisiones y remuneraciones";
-    if (/\b(EVENTO\w*|COCTEL\w*|CATERING|BOCADITOS|MOBILIARIO|POSTER\w*|CABALLETE\w*|ATRILES?|GRABACION|SALA DE GRABACION)\b/.test(texto))
-      return "Eventos y activaciones";
-    if (/\b(PUBLICIDAD|MARKETING|IMPRESION\w*|VINIL\w*|BANNER\w*|PANELES?|VOLANTES?|PAUTA|ANUNCIOS?|GOOGLE ADS|FACEBOOK ADS|META ADS)\b/.test(texto))
-      return "Publicidad y material gráfico";
-    if (/\b(COMPUTADORA\w*|IMPRESORA\w*|CELULAR\w*|TONER|TINTA|MANTENIMIENTO|INSTALACION|FILTROS?|REPARACION|MAQUINA\w*)\b/.test(texto))
-      return "Equipos y mantenimiento";
-    if (/\b(COMIDA|ALMUERZO\w*|ALIMENT\w*|HOSPEDAJE|AGUA MINERAL|GALLETAS|CERVEZA|VINO|VERMOUTH|BEBIDAS?|FRUTOS)\b/.test(texto))
-      return "Alimentación y atención comercial";
-    if (/\b(COMBUSTIBLE|PASAJE\w*|MOVILIDAD|TAXI|PARQUEO|ESTACIONAMIENTO|TRANSPORTE|LLANTA|VIAJE|FLETE)\b/.test(texto))
-      return "Movilidad y transporte";
-    return "Otros gastos comerciales";
+    if (/\b(COMISION\w*)\b/.test(texto)) return "Comisiones de venta";
+    if (/\b(REMUNERACION\w*|SUELDO\w*|HONORARIO\w*)\b/.test(texto))
+      return "Remuneración comercial";
+    if (/\b(CELULAR\w*|TELEFONO\w*)\b/.test(texto))
+      return "Celulares de ventas";
+    if (/\b(PRESUPUESTO)\b/.test(texto))
+      return "Marketing (presupuesto)";
+    if (/\b(PUBLICIDAD|SENAL\w*|VINIL\w*|BANNER\w*|PANELES?|VOLANTES?|POSTER\w*|AFICHE\w*|IMPRESION\w*|GRABACION|GOOGLE ADS|FACEBOOK ADS|META ADS|PAUTA|ANUNCIOS?|LEADS?|CAMPAN\w*|PROMOCION|COMPUTADORA\w*|IMPRESORA\w*|TONER|TINTA|PC|MANTENIMIENTO|INSTALACION|MAQUINA\w*)\b/.test(texto))
+      return "Publicidad, señalética y set de grabación";
+    if (/\bJOYA VERDE\b/.test(texto))
+      return "Tours Joya Verde";
+    if (/\bMARKETING\b/.test(texto))
+      return "Marketing (presupuesto)";
+    if (/\b(COMBI\w*|COMBUSTIBLE|LLANTA|BUJIA)\b/.test(texto))
+      return "Combi comercial";
+    if (/\b(EVENTO\w*|COCTEL\w*|CATERING|BOCADITOS|MOBILIARIO|CABALLETE\w*|ATRILES?|LUMINARIAS?|COMIDA|ALMUERZO\w*|ALIMENT\w*|HOSPEDAJE|AGUA MINERAL|GALLETAS|CERVEZA|VINO|VERMOUTH|BEBIDAS?|FRUTOS|PASAJE\w*|MOVILIDAD|TAXI|TRANSPORTE|FLETE|COMPUTADORA\w*|IMPRESORA\w*|TONER|TINTA|MANTENIMIENTO|INSTALACION|FILTROS?|REPARACION|MAQUINA\w*)\b/.test(texto))
+      return "Eventos comerciales";
+    return String(categoria || "").trim().toUpperCase() === "CAC"
+      ? "Eventos comerciales" : "Publicidad, señalética y set de grabación";
   },
 
   _filtrarPendientes: function (areas, prefijo) {
@@ -1517,11 +1523,10 @@ window.HOJA = {
         return {nombre: nombre, movimientos: resumenCAC[nombre].movimientos,
                 monto: resumenCAC[nombre].monto};
       }).sort(function (a, b) { return b.monto - a.monto; });
-      var colsResumenCAC = [{rot: "Tipo de gasto"}, {rot: "Movimientos", num: true},
+      var colsResumenCAC = [{rot: "Subcategoría"}, {rot: "Movimientos", num: true},
                             {rot: "Gasto", num: true}, {rot: "% del total", num: true}];
-      var colsCAC = [{rot: "Fecha"}, {rot: "Categoría"},
-                     {rot: "Clasificación"}, {rot: "Concepto"}, {rot: "Proyecto"},
-                     {rot: "Gasto", num: true}];
+      var colsCAC = [{rot: "Fecha"}, {rot: "Subcategoría"},
+                     {rot: "Concepto"}, {rot: "Gasto", num: true}];
       var hCAC = t + '<h3>Costo de adquisición de cliente · ' +
         esc(cac.periodo || "todos los años") + '</h3>' +
         '<p class="d-sub">Se incluyen los movimientos marcados CAC y los identificados como captación ' +
@@ -1531,7 +1536,7 @@ window.HOJA = {
         '<p class="d-sub">' + soles(cac.monto || 0) + ' ÷ ' +
         ent(cac.ventas || 0) + ' ventas · CAC ' +
         (cac.valor === null || cac.valor === undefined ? "no disponible" : soles(cac.valor)) +
-        '</p><h4>Resumen por tipo de gasto · de mayor a menor</h4>' + cabeza(colsResumenCAC);
+        '</p><h4>Resumen por subcategoría · de mayor a menor</h4>' + cabeza(colsResumenCAC);
       if (!gruposCAC.length) hCAC += filaNE(colsResumenCAC);
       gruposCAC.forEach(function (x) {
         hCAC += '<tr><td class="obra">' + esc(x.nombre) + '</td>' +
@@ -1544,38 +1549,29 @@ window.HOJA = {
         '<td class="num">' + ent(gastos.length) + '</td><td class="num">' +
         soles(cac.monto || 0) + '</td><td class="num">' +
         (cac.monto ? '100%' : '—') + '</td></tr>' + cierra +
-        '<h4>Movimientos incluidos</h4>' + cabeza(colsCAC);
+        '<h4>Detalle de todos los gastos incluidos</h4>' + cabeza(colsCAC);
       if (!gastos.length) hCAC += filaNE(colsCAC);
-      gastos.slice(0, 100).forEach(function (x) {
+      gastos.forEach(function (x) {
         hCAC += '<tr><td class="fecha">' + esc(x.fecha) + '</td>' +
-          '<td>' + esc(x.categoria || NE) + '</td>' +
           '<td>' + esc(x.clasificacion || "Otros gastos comerciales") + '</td>' +
           '<td class="obra">' + esc(x.concepto || NE) + '</td>' +
-          '<td>' + esc(x.proyecto || NE) + '</td>' +
           '<td class="num">' + soles(x.monto) + '</td></tr>';
       });
       hCAC += '<tr class="total"><td class="obra">TOTAL · adquisición</td>' +
-        '<td></td><td></td><td></td><td>' + ent(gastos.length) + ' movimientos · ' +
+        '<td></td><td>' + ent(gastos.length) + ' movimientos · ' +
         ent(cac.ventas || 0) + ' ventas</td>' +
         '<td class="num">' + soles(cac.monto || 0) + '</td></tr>' + cierra;
-      if (gastos.length > 100) {
-        hCAC += '<p class="mas">Se muestran 100 de ' +
-          ent(gastos.length) + ' movimientos clasificados.</p>';
-      }
       if (pendientesCAC.length) {
-        var colsPendCAC = [{rot: "Fecha"}, {rot: "Categoría"},
-                           {rot: "Posible tipo"}, {rot: "Concepto"},
-                           {rot: "Proyecto"}, {rot: "Gasto", num: true}];
+        var colsPendCAC = [{rot: "Fecha"}, {rot: "Subcategoría"},
+                           {rot: "Concepto"}, {rot: "Gasto", num: true}];
         hCAC += '<h4>Gastos posibles por validar · no sumados al CAC</h4>' +
           '<p class="mas">Confirma cuáles corresponden a adquisición de clientes para incluirlos. ' +
-          ent(pendientesCAC.length) + ' movimientos pendientes; se muestran hasta 100.</p>' +
+          ent(pendientesCAC.length) + ' movimientos pendientes.</p>' +
           cabeza(colsPendCAC);
-        pendientesCAC.slice(0, 100).forEach(function (x) {
+        pendientesCAC.forEach(function (x) {
           hCAC += '<tr><td class="fecha">' + esc(x.fecha) + '</td>' +
-            '<td>' + esc(x.categoria || NE) + '</td>' +
             '<td>' + esc(x.clasificacion || "Otros gastos comerciales") + '</td>' +
             '<td class="obra">' + esc(x.concepto || NE) + '</td>' +
-            '<td>' + esc(x.proyecto || NE) + '</td>' +
             '<td class="num">' + soles(x.monto) + '</td></tr>';
         });
         hCAC += cierra;
