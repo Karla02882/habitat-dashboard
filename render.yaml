@@ -23,6 +23,8 @@ services:
         sync: false
       - key: GOOGLE_CUENTA_SERVICIO
         sync: false
+      - key: CAC_REMUNERACIONES_ALLOWLIST
+        sync: false
       - key: TABLERO_USUARIO
         sync: false
       - key: TABLERO_CLAVE

@@ -15,7 +15,7 @@ sys.path.insert(0, str(RAIZ))
 
 import pandas as pd  # noqa: E402
 
-from src import (areas, asesores_axion, auditoria, cierre, cola_registro, crm,  # noqa: E402
+from src import (areas, asesores_axion, auditoria, cac, cierre, cola_registro, crm,  # noqa: E402
                  control_cuentas, entre_cuentas, observaciones, proyeccion,
                  estado, ingest, incidencias, marketing_kpi,
                  pendientes,
@@ -3760,6 +3760,19 @@ if(btn){{btn.addEventListener('click',async()=>{{
         d["stock"] = _st
 
     _paso("escribir tablero_datos.json…")
+    allowlist_cac = os.getenv("CAC_REMUNERACIONES_ALLOWLIST", "")
+    libro_cac = d.get("libro")
+    if not isinstance(libro_cac, dict):
+        raise TypeError("El tablero no contiene el libro de gastos esperado")
+    if "error" in libro_cac:
+        libro_cac["cac_remuneraciones"] = {}
+    elif not allowlist_cac.strip():
+        libro_cac["cac_remuneraciones"] = {}
+        print("   CAC: remuneraciones pendientes de configurar en Render")
+    else:
+        libro_cac["cac_remuneraciones"] = cac.resumen_remuneraciones(
+            libro_cac, allowlist_cac
+        )
     _publicar(_destino / "tablero_datos.json",
               json.dumps(_sin_nan(d), ensure_ascii=False, indent=1,
                          allow_nan=False))

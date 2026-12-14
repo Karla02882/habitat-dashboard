@@ -1,0 +1,84 @@
+from __future__ import annotations
+
+import json
+import re
+import unicodedata
+from datetime import datetime
+
+
+def _normalizar_nombre(texto: object) -> str:
+    texto = unicodedata.normalize("NFKD", str(texto or ""))
+    texto = "".join(c for c in texto if not unicodedata.combining(c))
+    return " ".join(re.sub(r"[^A-Z0-9]+", " ", texto.upper()).split())
+
+
+def resumen_remuneraciones(libro: dict, allowlist_json: str) -> dict[str, float]:
+    if not allowlist_json.strip():
+        return {}
+    try:
+        nombres_json = json.loads(allowlist_json)
+    except json.JSONDecodeError as exc:
+        raise ValueError(
+            "CAC_REMUNERACIONES_ALLOWLIST debe ser un array JSON de nombres"
+        ) from exc
+    if not isinstance(nombres_json, list):
+        raise ValueError(
+            "CAC_REMUNERACIONES_ALLOWLIST debe ser un array JSON de nombres"
+        )
+    nombres: set[str] = set()
+    for nombre in nombres_json:
+        if not isinstance(nombre, str):
+            raise ValueError(
+                "CAC_REMUNERACIONES_ALLOWLIST solo admite nombres de texto"
+            )
+        normalizado = _normalizar_nombre(nombre)
+        if normalizado:
+            nombres.add(normalizado)
+    if not nombres:
+        raise ValueError("CAC_REMUNERACIONES_ALLOWLIST no contiene nombres")
+    if "error" in libro:
+        return {}
+
+    filas_libro = libro.get("filas")
+    if not isinstance(filas_libro, dict):
+        raise ValueError("El libro de gastos no tiene el formato esperado")
+    categorias = filas_libro.get("cat")
+    filas = filas_libro.get("f")
+    if not isinstance(categorias, list) or not isinstance(filas, list):
+        raise ValueError("El detalle del libro de gastos no tiene el formato esperado")
+
+    totales: dict[str, float] = {}
+    patron_remuneracion = re.compile(
+        r"\b(REMUNERACION\w*|SUELDO\w*|PLANILLA|HABER\w*|HONORARIO\w*)\b"
+    )
+    for fila in filas:
+        if not isinstance(fila, (list, tuple)) or len(fila) < 8:
+            raise ValueError("Una fila del libro de gastos tiene formato inválido")
+        if fila[7] != "gasto":
+            continue
+        indice_categoria = fila[2]
+        if (not isinstance(indice_categoria, int) or indice_categoria < 0 or
+                indice_categoria >= len(categorias)):
+            raise ValueError("Una fila del libro tiene una categoría inválida")
+        concepto = str(fila[3] or "")
+        texto = _normalizar_nombre(
+            str(categorias[indice_categoria] or "") + " " + concepto
+        )
+        if not patron_remuneracion.search(texto):
+            continue
+        concepto_normalizado = _normalizar_nombre(concepto)
+        concepto_completo = f" {concepto_normalizado} "
+        if not any(f" {nombre} " in concepto_completo for nombre in nombres):
+            continue
+        fecha = str(fila[0] or "")
+        try:
+            datetime.strptime(fecha, "%Y-%m-%d")
+        except ValueError as exc:
+            raise ValueError("Una remuneración autorizada no tiene fecha válida") from exc
+        try:
+            monto = float(fila[4] or 0)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Una remuneración autorizada no tiene monto válido") from exc
+        mes = fecha[:7]
+        totales[mes] = totales.get(mes, 0.0) + monto
+    return {mes: round(monto, 2) for mes, monto in totales.items()}

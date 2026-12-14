@@ -182,7 +182,8 @@ window.HOJA = {
             pct_entro: tc > 0 ? 100 * te / tc : 0, modalidad: mods};
     }
 
-    var libroCAC = ((D.libro || {}).filas) || {};
+    var libroCompletoCAC = D.libro || {};
+    var libroCAC = libroCompletoCAC.filas || {};
     var catCAC = libroCAC.cat || [];
     var proyCAC = libroCAC.proyecto || [];
     var gastosCAC = [], gastosPendCAC = [], montoCAC = 0;
@@ -203,6 +204,16 @@ window.HOJA = {
         montoCAC += filaCAC.monto;
       }
     }, this);
+    var remuneracionesCAC = libroCompletoCAC.cac_remuneraciones || {};
+    Object.keys(remuneracionesCAC).forEach(function (mes) {
+      if (prefP && mes.indexOf(prefP) !== 0) return;
+      var monto = Number(remuneracionesCAC[mes]);
+      if (!isFinite(monto)) throw new Error("Monto CAC de remuneraciones inválido");
+      if (!monto) return;
+      gastosCAC.push({fecha: mes, concepto: "Remuneración comercial",
+        monto: monto, clasificacion: "Remuneración comercial"});
+      montoCAC += monto;
+    });
     gastosPendCAC.sort(function (a, b) { return b.monto - a.monto; });
     var ventasCAC = Number(E.ventas) || 0;
     var valorCAC = gastosCAC.length && ventasCAC > 0
