@@ -12,9 +12,12 @@ def _normalizar_nombre(texto: object) -> str:
     return " ".join(re.sub(r"[^A-Z0-9]+", " ", texto.upper()).split())
 
 
-def resumen_remuneraciones(libro: dict, allowlist_json: str) -> dict[str, float]:
+def resumen_y_detalle_remuneraciones(
+    libro: dict,
+    allowlist_json: str,
+) -> tuple[dict[str, float], dict[str, list[dict[str, str | float]]]]:
     if not allowlist_json.strip():
-        return {}
+        return {}, {}
     try:
         nombres_json = json.loads(allowlist_json)
     except json.JSONDecodeError as exc:
@@ -37,7 +40,7 @@ def resumen_remuneraciones(libro: dict, allowlist_json: str) -> dict[str, float]
     if not nombres:
         raise ValueError("CAC_REMUNERACIONES_ALLOWLIST no contiene nombres")
     if "error" in libro:
-        return {}
+        return {}, {}
 
     filas_libro = libro.get("filas")
     if not isinstance(filas_libro, dict):
@@ -48,6 +51,7 @@ def resumen_remuneraciones(libro: dict, allowlist_json: str) -> dict[str, float]
         raise ValueError("El detalle del libro de gastos no tiene el formato esperado")
 
     totales: dict[str, float] = {}
+    detalles: dict[str, list[dict[str, str | float]]] = {}
     patron_remuneracion = re.compile(
         r"\b(REMUNERACION\w*|SUELDO\w*|PLANILLA|HABER\w*|HONORARIO\w*)\b"
     )
@@ -81,4 +85,14 @@ def resumen_remuneraciones(libro: dict, allowlist_json: str) -> dict[str, float]
             raise ValueError("Una remuneración autorizada no tiene monto válido") from exc
         mes = fecha[:7]
         totales[mes] = totales.get(mes, 0.0) + monto
-    return {mes: round(monto, 2) for mes, monto in totales.items()}
+        detalles.setdefault(mes, []).append({
+            "fecha": fecha,
+            "concepto": concepto,
+            "monto": monto,
+        })
+    resumen = {mes: round(monto, 2) for mes, monto in totales.items()}
+    return resumen, detalles
+
+
+def resumen_remuneraciones(libro: dict, allowlist_json: str) -> dict[str, float]:
+    return resumen_y_detalle_remuneraciones(libro, allowlist_json)[0]

@@ -3766,12 +3766,15 @@ if(btn){{btn.addEventListener('click',async()=>{{
         raise TypeError("El tablero no contiene el libro de gastos esperado")
     if "error" in libro_cac:
         libro_cac["cac_remuneraciones"] = {}
+        libro_cac["cac_remuneraciones_detalle"] = {}
     elif not allowlist_cac.strip():
         libro_cac["cac_remuneraciones"] = {}
+        libro_cac["cac_remuneraciones_detalle"] = {}
         print("   CAC: remuneraciones pendientes de configurar en Render")
     else:
-        libro_cac["cac_remuneraciones"] = cac.resumen_remuneraciones(
-            libro_cac, allowlist_cac
+        (libro_cac["cac_remuneraciones"],
+         libro_cac["cac_remuneraciones_detalle"]) = (
+            cac.resumen_y_detalle_remuneraciones(libro_cac, allowlist_cac)
         )
     _publicar(_destino / "tablero_datos.json",
               json.dumps(_sin_nan(d), ensure_ascii=False, indent=1,

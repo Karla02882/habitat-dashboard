@@ -22,7 +22,7 @@
            alt="Habitat Inmobiliaria">
       <div class="hoja-nombre" id="hoja-nombre">Cockpit</div>
       <div class="cabecera-der" id="cab-der"
-           data-version="v33 · 3ff1765 · 2026-12-14">cargando…</div>
+           data-version="v34 · e553b10 · 2026-12-14">cargando…</div>
       <button class="btn-act" id="btn-act" title="Actualizar ahora" aria-label="Actualizar ahora">Actualizar ahora</button>
       <button class="btn-instalar" id="btn-instalar" type="button" title="Instalar la app" aria-label="Instalar la app" hidden>Instalar app</button>
       <a class="salir" id="salir" href="/salir" hidden>Salir</a>
@@ -247,13 +247,36 @@ window.REGISTRO = {};
         }
       }, this);
       var remuneracionesCAC = libroCompletoCAC.cac_remuneraciones || {};
+      var detalleRemuneracionesCAC =
+        libroCompletoCAC.cac_remuneraciones_detalle || {};
       Object.keys(remuneracionesCAC).forEach(function (mes) {
         if (prefP && mes.indexOf(prefP) !== 0) return;
         var monto = Number(remuneracionesCAC[mes]);
         if (!isFinite(monto)) throw new Error("Monto CAC de remuneraciones inválido");
         if (!monto) return;
-        gastosCAC.push({fecha: mes, concepto: "Remuneración comercial",
-          monto: monto, clasificacion: "Remuneración comercial"});
+        var detalleMes = detalleRemuneracionesCAC[mes] || [];
+        if (!Array.isArray(detalleMes))
+          throw new Error("Detalle CAC de remuneraciones inválido");
+        if (detalleMes.length) {
+          var sumaDetalle = 0;
+          detalleMes.forEach(function (r) {
+            if (!r || typeof r !== "object")
+              throw new Error("Fila CAC de remuneración inválida");
+            var montoDetalle = Number(r.monto);
+            var conceptoDetalle = String(r.concepto || "").trim();
+            if (!isFinite(montoDetalle) || !conceptoDetalle)
+              throw new Error("Fila CAC de remuneración inválida");
+            gastosCAC.push({fecha: String(r.fecha || mes),
+              concepto: conceptoDetalle, monto: montoDetalle,
+              clasificacion: "Remuneración comercial"});
+            sumaDetalle += montoDetalle;
+          });
+          if (Math.abs(sumaDetalle - monto) > 0.01)
+            throw new Error("Detalle y total CAC de remuneraciones no coinciden");
+        } else {
+          gastosCAC.push({fecha: mes, concepto: "Remuneración comercial",
+            monto: monto, clasificacion: "Remuneración comercial"});
+        }
         montoCAC += monto;
       });
       gastosPendCAC.sort(function (a, b) { return b.monto - a.monto; });

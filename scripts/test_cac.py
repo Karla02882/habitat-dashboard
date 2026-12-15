@@ -1,6 +1,6 @@
 import unittest
 
-from src.cac import resumen_remuneraciones
+from src.cac import resumen_remuneraciones, resumen_y_detalle_remuneraciones
 
 
 class ResumenRemuneracionesTests(unittest.TestCase):
@@ -29,8 +29,40 @@ class ResumenRemuneracionesTests(unittest.TestCase):
         self.assertNotIn("Casey Example", str(resultado))
         self.assertNotIn("Jose Caso", str(resultado))
 
+    def test_details_include_authorized_name_date_and_amount(self) -> None:
+        resumen, detalle = resumen_y_detalle_remuneraciones(
+            self.libro, '["Casey Example", "José Caso"]'
+        )
+
+        self.assertEqual(resumen, {"2026-11": 1551.0, "2026-12": 200.0})
+        self.assertEqual(
+            detalle["2026-11"],
+            [
+                {
+                    "fecha": "2026-11-02",
+                    "concepto": "Sueldo Casey Example",
+                    "monto": 1200.25,
+                },
+                {
+                    "fecha": "2026-11-03",
+                    "concepto": "Remuneracion Casey Example",
+                    "monto": 300.75,
+                },
+                {
+                    "fecha": "2026-11-07",
+                    "concepto": "Sueldo Jose Caso",
+                    "monto": 50.0,
+                },
+            ],
+        )
+        self.assertNotIn("Other Person", str(detalle))
+
     def test_empty_allowlist_disables_payroll(self) -> None:
         self.assertEqual(resumen_remuneraciones(self.libro, ""), {})
+        self.assertEqual(
+            resumen_y_detalle_remuneraciones(self.libro, ""),
+            ({}, {}),
+        )
 
     def test_malformed_allowlist_is_reported(self) -> None:
         with self.assertRaises(ValueError):

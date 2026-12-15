@@ -12,7 +12,16 @@ const html = fs.readFileSync(
 const script = html.match(/<script>([\s\S]*?)<\/script>/);
 assert(script, "design/hoy.html must contain its application script");
 
-const context = {window: {}};
+const context = {
+  window: {},
+  esc: String,
+  ent: String,
+  soles: String,
+  fmt1: String,
+  filaOtros: function (nombre, celdas, detalle) {
+    return nombre + celdas + detalle.join("");
+  }
+};
 vm.runInNewContext(script[1], context);
 const hoja = context.window.HOJA;
 
@@ -43,5 +52,21 @@ assert.strictEqual(
   hoja._clasificarGastoCAC("Gasto operativo", computadora, "Oficina"),
   "Equipamiento comercial"
 );
+
+hoja._cac = {
+  gastos: [{
+    fecha: "2026-11-02",
+    concepto: "Sueldo Casey Example",
+    monto: 1200.25,
+    clasificacion: "Remuneración comercial"
+  }],
+  porValidar: [],
+  monto: 1200.25,
+  ventas: 1,
+  periodo: "2026-11"
+};
+const detalleCAC = hoja.detalle("d-cac");
+assert(detalleCAC.includes("Casey Example"));
+assert(detalleCAC.includes("1200.25"));
 
 console.log("CAC frontend classification tests passed");
