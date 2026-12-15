@@ -57,6 +57,45 @@ class ResumenRemuneracionesTests(unittest.TestCase):
         )
         self.assertNotIn("Other Person", str(detalle))
 
+    def test_matches_abbreviated_name_and_surname_in_either_order(self) -> None:
+        libro = {
+            "filas": {
+                "cat": ["Remuneracion"],
+                "f": [
+                    ["2026-11-08", 0, 0, "Sueldo Example Casey", 75, 0, 0, "gasto"],
+                    ["2026-11-09", 0, 0, "Sueldo Casey", 200, 0, 0, "gasto"],
+                ],
+            },
+        }
+
+        resumen, detalle = resumen_y_detalle_remuneraciones(
+            libro, '["Casey Elizabeth Example"]'
+        )
+
+        self.assertEqual(resumen, {"2026-11": 75.0})
+        self.assertEqual(
+            detalle["2026-11"][0]["concepto"],
+            "Sueldo Example Casey",
+        )
+
+    def test_ignores_abbreviation_shared_by_authorized_names(self) -> None:
+        libro = {
+            "filas": {
+                "cat": ["Remuneracion"],
+                "f": [
+                    ["2026-11-08", 0, 0, "Sueldo Casey Example", 75, 0, 0, "gasto"],
+                ],
+            },
+        }
+
+        self.assertEqual(
+            resumen_remuneraciones(
+                libro,
+                '["Casey Example Person", "Casey Example Other"]',
+            ),
+            {},
+        )
+
     def test_empty_allowlist_disables_payroll(self) -> None:
         self.assertEqual(resumen_remuneraciones(self.libro, ""), {})
         self.assertEqual(

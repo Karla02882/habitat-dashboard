@@ -12,6 +12,18 @@ def _normalizar_nombre(texto: object) -> str:
     return " ".join(re.sub(r"[^A-Z0-9]+", " ", texto.upper()).split())
 
 
+def _variantes_alias_nombre(nombre: str) -> set[str]:
+    tokens = _normalizar_nombre(nombre).split()
+    particulas = {"DE", "DEL", "LA", "LAS", "LOS", "Y"}
+    tokens = [token for token in tokens if token not in particulas]
+    variantes = {nombre}
+    for indice, token in enumerate(tokens):
+        for otro in tokens[indice + 1:]:
+            variantes.add(f"{token} {otro}")
+            variantes.add(f"{otro} {token}")
+    return variantes
+
+
 def resumen_y_detalle_remuneraciones(
     libro: dict,
     allowlist_json: str,
@@ -39,6 +51,15 @@ def resumen_y_detalle_remuneraciones(
             nombres.add(normalizado)
     if not nombres:
         raise ValueError("CAC_REMUNERACIONES_ALLOWLIST no contiene nombres")
+    alias_personas: dict[str, set[str]] = {}
+    for nombre in nombres:
+        for alias in _variantes_alias_nombre(nombre):
+            alias_personas.setdefault(alias, set()).add(nombre)
+    aliases = {
+        alias
+        for alias, personas in alias_personas.items()
+        if len(personas) == 1
+    }
     if "error" in libro:
         return {}, {}
 
@@ -72,7 +93,7 @@ def resumen_y_detalle_remuneraciones(
             continue
         concepto_normalizado = _normalizar_nombre(concepto)
         concepto_completo = f" {concepto_normalizado} "
-        if not any(f" {nombre} " in concepto_completo for nombre in nombres):
+        if not any(f" {alias} " in concepto_completo for alias in aliases):
             continue
         fecha = str(fila[0] or "")
         try:
