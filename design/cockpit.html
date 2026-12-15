@@ -22,7 +22,7 @@
            alt="Habitat Inmobiliaria">
       <div class="hoja-nombre" id="hoja-nombre">Cockpit</div>
       <div class="cabecera-der" id="cab-der"
-           data-version="v32 · f5ac1c0 · 2026-12-14">cargando…</div>
+           data-version="v33 · 3ff1765 · 2026-12-14">cargando…</div>
       <button class="btn-act" id="btn-act" title="Actualizar ahora" aria-label="Actualizar ahora">Actualizar ahora</button>
       <button class="btn-instalar" id="btn-instalar" type="button" title="Instalar la app" aria-label="Instalar la app" hidden>Instalar app</button>
       <a class="salir" id="salir" href="/salir" hidden>Salir</a>
@@ -1165,7 +1165,14 @@ window.REGISTRO = {};
     },
 
     _esGastoExcluidoCAC: function (texto, proyecto, campana) {
+      var computadoraHabitatConcept =
+        /\bCOMPUTADORA\w*\b/.test(texto) && /\bHABITAT CONCEPT\b/.test(texto);
       if (/\bITF\b|\bCONCRETERA\b/.test(texto)) return true;
+      if (/\bHALLOWEEN\b/.test(texto)) return true;
+      if (/\bSILLAS?\b/.test(texto) && /\bGRABACION\b/.test(texto)) return true;
+      if (/\bVINIL\w*\b/.test(texto) && /\bVENTANAS?\b/.test(texto)) return true;
+      if (/\bFLORES?\b/.test(texto) && /\b(SR|SENOR) DE LOS MILAGROS\b/.test(texto))
+        return true;
       if (/\bCOMISION\w*\b/.test(texto) &&
           /\b(BANC\w*|BCP|BBVA|INTERBANK|SCOTIABANK|BANBIF|PICHINCHA)\b/.test(texto))
         return true;
@@ -1194,7 +1201,10 @@ window.REGISTRO = {};
         return true;
       if (/\b(POSTVENTA|POST VENTA|POSTERIOR A LA VENTA|ENTREGA DE LOTES?|INDEPENDIZACION|PLANOS? TECNICOS?|DOCUMENTOS? TECNICOS?|GASTOS? PERSONALES?|DEVOLUCION\w*.*PASAJE\w*|REEMBOLSO\w*.*(PASAJE\w*|PERSONAL|EMPLEADO))\b/.test(texto))
         return true;
-      if (/\b(ADMINISTRATIV\w*|OPERATIV\w*|SERVICIOS? PUBLICOS?|SERVICIOS? DE (AGUA|LUZ|ELECTRICIDAD|ENERGIA|GAS)|INTERNET|TELEFONIA|RECIBOS? DE (LUZ|AGUA|ELECTRICIDAD)|ENERGIA ELECTRICA|REUNION DE PERSONAL|EVENTO INTERNO|CELEBRACION\w*|CUMPLEANOS?)\b/.test(texto))
+      if (/\b(ADMINISTRATIV\w*|OPERATIV\w*)\b/.test(texto) &&
+          !computadoraHabitatConcept)
+        return true;
+      if (/\b(SERVICIOS? PUBLICOS?|SERVICIOS? DE (AGUA|LUZ|ELECTRICIDAD|ENERGIA|GAS)|INTERNET|TELEFONIA|RECIBOS? DE (LUZ|AGUA|ELECTRICIDAD)|ENERGIA ELECTRICA|REUNION DE PERSONAL|EVENTO INTERNO|CELEBRACION\w*|CUMPLEANOS?)\b/.test(texto))
         return true;
       if (/\b(CABLEADO|MEDIDORES?|INSTALACION ELECTRICA|INSTALACION SANITARIA|LUMINARIAS?|EQUIPOS?|BANOS?|ESCALERAS?|PUERTAS?|PAREDES?)\b/.test(texto) &&
           /\b(MANTENIMIENTO|REPARACION\w*|INSTALACION|MATERIALES?|REPUESTOS?)\b/.test(texto))
@@ -1220,7 +1230,8 @@ window.REGISTRO = {};
       if (/\b(IMPRESORAS?|PLOTTERS?|TONER|TINTA)\b/.test(texto) && !campana)
         return true;
       if (/\b(COMPUTADORA\w*|PC|EQUIPOS?|MOBILIARIO|ACONDICIONAR|COMPRA)\b/.test(texto) &&
-          /\b(OFICINA|SALA DE REUNIONES|ESPACIO DE TRABAJO)\b/.test(texto))
+          /\b(OFICINA|SALA DE REUNIONES|ESPACIO DE TRABAJO)\b/.test(texto) &&
+          !computadoraHabitatConcept)
         return true;
       if (/\b(ALMUERZOS?|DESAYUNOS?|REFRIGERIOS?|ALIMENTACION|HOSPEDAJE|VIATICOS?)\b/.test(texto) &&
           !campana)
@@ -1249,6 +1260,9 @@ window.REGISTRO = {};
       // Payroll needs a private allowlist; do not infer eligibility from a name here.
       if (/\b(REMUNERACION\w*|SUELDO\w*|HONORARIO\w*)\b/.test(texto))
         return "";
+      if (/\bCOMPUTADORA\w*\b/.test(conceptoNormal) &&
+          /\bHABITAT CONCEPT\b/.test(conceptoNormal + " " + proyectoNormal))
+        return "incluido";
       if (/\bPRESUPUESTO\b.*\bMARKETING\b|\bMARKETING\b.*\bPRESUPUESTO\b|\bI\s*\+\s*D\b|\bTIC\b/.test(conceptoNormal))
         return "incluido";
       if (String(categoria || "").trim().toUpperCase() === "CAC") return "incluido";
@@ -1277,6 +1291,9 @@ window.REGISTRO = {};
       if (/\bCOMISION\w*\b/.test(texto)) return "Comisiones de venta";
       if (/\b(REMUNERACION\w*|SUELDO\w*|HONORARIO\w*)\b/.test(texto))
         return "Remuneración comercial";
+      if (/\bCOMPUTADORA\w*\b/.test(conceptoNormal) &&
+          /\bHABITAT CONCEPT\b/.test(texto))
+        return "Equipamiento comercial";
       if (/\b(CELULAR\w*|TELEFONO\w*)\b/.test(texto) &&
           this._esGastoCampanaCAC(texto))
         return "Celulares de ventas";
