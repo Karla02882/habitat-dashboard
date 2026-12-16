@@ -53,6 +53,36 @@ assert.strictEqual(
   "Equipamiento comercial"
 );
 
+[
+  "Presupuesto área de I + D",
+  "Presupuesto área TIC",
+  "Presupuesto I+D",
+  "Presupuesto - área de I + D"
+].forEach(function (concepto) {
+  assert.strictEqual(
+    hoja._decisionGastoCAC("Gasto operativo", concepto, ""),
+    "incluido",
+    concepto + " must be included in CAC"
+  );
+  assert.strictEqual(
+    hoja._clasificarGastoCAC("Gasto operativo", concepto, ""),
+    "Marketing (presupuesto)"
+  );
+});
+assert.strictEqual(
+  hoja._decisionGastoCAC("Gasto operativo", "Compra TIC", ""),
+  "",
+  "TIC outside a budget concept must not be included as a CAC budget"
+);
+assert.strictEqual(
+  hoja._mesDevengadoCAC("2026-12-15", "Cancelación de comisiones noviembre 2026"),
+  "2026-11"
+);
+assert.strictEqual(
+  hoja._mesDevengadoCAC("2026-12-15", "Remuneracion Kevin Velasco - 11/2026"),
+  "2026-11"
+);
+
 hoja._cac = {
   gastos: [{
     fecha: "2026-11-02",

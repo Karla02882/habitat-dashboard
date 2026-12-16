@@ -188,15 +188,17 @@ window.HOJA = {
     var proyCAC = libroCAC.proyecto || [];
     var gastosCAC = [], gastosPendCAC = [], montoCAC = 0;
     (libroCAC.f || []).forEach(function (r) {
-      if (r[7] !== "gasto" || (prefP && String(r[0] || "").indexOf(prefP) !== 0))
-        return;
+      if (r[7] !== "gasto") return;
       var categoria = String(catCAC[r[2]] || "");
       var concepto = String(r[3] || "");
       var proyecto = String(proyCAC[r[5]] || "");
       var decisionCAC = this._decisionGastoCAC(categoria, concepto, proyecto);
       if (!decisionCAC) return;
+      var periodoCAC = this._mesDevengadoCAC(r[0], categoria + " " + concepto);
+      if (prefP && periodoCAC.indexOf(prefP) !== 0) return;
       var filaCAC = {fecha: String(r[0] || ""),
         concepto: concepto, monto: Number(r[4]) || 0,
+        periodo: periodoCAC,
         clasificacion: this._clasificarGastoCAC(categoria, concepto, proyecto)};
       if (decisionCAC === "validar") gastosPendCAC.push(filaCAC);
       else {
@@ -1141,6 +1143,33 @@ window.HOJA = {
       .replace(/[^A-Z0-9+]+/g, " ").replace(/\s+/g, " ").trim();
   },
 
+  _mesDevengadoCAC: function (fecha, concepto) {
+    var texto = this._normalizarTextoCAC(concepto);
+    if (!/\b(COMISION\w*|REMUNERACION\w*|SUELDO\w*|HONORARIO\w*)\b/.test(texto))
+      return String(fecha || "").slice(0, 7);
+    var meses = {ENERO:1, ENE:1, FEBRERO:2, FEB:2, MARZO:3, MAR:3,
+      ABRIL:4, ABR:4, MAYO:5, MAY:5, JUNIO:6, JUN:6, JULIO:7, JUL:7,
+      AGOSTO:8, AGO:8, SEPTIEMBRE:9, SETIEMBRE:9, SEP:9, SET:9,
+      OCTUBRE:10, OCT:10, NOVIEMBRE:11, NOV:11, DICIEMBRE:12, DIC:12};
+    var tokens = texto.split(/\s+/);
+    var periodos = {};
+    for (var i = 0; i < tokens.length; i++) {
+      var mes = meses[tokens[i]];
+      if (mes && /^20\d{2}$/.test(tokens[i + 1] || ""))
+        periodos[tokens[i + 1] + "-" + String(mes).padStart(2, "0")] = true;
+      if (/^20\d{2}$/.test(tokens[i]) && /^(?:[1-9]|1[0-2])$/.test(tokens[i + 1] || ""))
+        periodos[tokens[i] + "-" + String(Number(tokens[i + 1])).padStart(2, "0")] = true;
+      if (/^(?:[1-9]|1[0-2])$/.test(tokens[i]) && /^20\d{2}$/.test(tokens[i + 1] || ""))
+        periodos[tokens[i + 1] + "-" + String(Number(tokens[i])).padStart(2, "0")] = true;
+    }
+    var encontrados = Object.keys(periodos);
+    return encontrados.length === 1 ? encontrados[0] : String(fecha || "").slice(0, 7);
+  },
+
+  _esPresupuestoCAC: function (conceptoNormal) {
+    return /\bPRESUPUESTO\b.*\bMARKETING\b|\bMARKETING\b.*\bPRESUPUESTO\b|\bPRESUPUESTO\b.*\bI\s*\+\s*D\b|\bPRESUPUESTO\b.*\bTIC\b/.test(conceptoNormal);
+  },
+
   _esGastoCampanaCAC: function (texto) {
     return /\b(CAMPAN\w*|CAPTACION|CAPTAR|CLIENTES POTENCIALES|NUEVOS CLIENTES|LEADS?|ADQUISICION|FERIAS?|EXPOSICION\w*|ACTIVACION\w*|PROMOCION\w*|EVENTO\w* COMERCIAL|ADS|MATERIAL PROMOCIONAL)\b/.test(texto);
   },
@@ -1237,6 +1266,7 @@ window.HOJA = {
       String(categoria || "") + " " + String(concepto || "") + " " +
       String(proyecto || ""));
     var campana = this._esGastoCampanaCAC(texto);
+    if (this._esPresupuestoCAC(conceptoNormal)) return "incluido";
     if (this._esGastoExcluidoCAC(texto, proyectoNormal, campana)) return "";
     // Payroll needs a private allowlist; do not infer eligibility from a name here.
     if (/\b(REMUNERACION\w*|SUELDO\w*|HONORARIO\w*)\b/.test(texto))
@@ -1244,7 +1274,7 @@ window.HOJA = {
     if (/\bCOMPUTADORA\w*\b/.test(conceptoNormal) &&
         /\bHABITAT CONCEPT\b/.test(conceptoNormal + " " + proyectoNormal))
       return "incluido";
-    if (/\bPRESUPUESTO\b.*\bMARKETING\b|\bMARKETING\b.*\bPRESUPUESTO\b|\bI\s*\+\s*D\b|\bTIC\b/.test(conceptoNormal))
+    if (this._esPresupuestoCAC(conceptoNormal))
       return "incluido";
     if (String(categoria || "").trim().toUpperCase() === "CAC") return "incluido";
     if (/\bCOMERCIAL\b/.test(texto)) return "incluido";
@@ -1278,7 +1308,7 @@ window.HOJA = {
     if (/\b(CELULAR\w*|TELEFONO\w*)\b/.test(texto) &&
         this._esGastoCampanaCAC(texto))
       return "Celulares de ventas";
-    if (/\bPRESUPUESTO\b.*\bMARKETING\b|\bMARKETING\b.*\bPRESUPUESTO\b|\bI\s*\+\s*D\b|\bTIC\b/.test(conceptoNormal))
+    if (this._esPresupuestoCAC(conceptoNormal))
       return "Marketing (presupuesto)";
     if (/\b(MARKETING|PUBLICIDAD|PUBLICITARI\w*|SENAL\w*|VINIL\w*|BANNER\w*|FLYERS?|BROCHURES?|FOLLETOS?|PANELES?|VOLANTES?|POSTER\w*|AFICHE\w*|IMPRESION\w*|CONTENIDO|DISENO|GRABACION|ADS|GOOGLE ADS|FACEBOOK ADS|INSTAGRAM ADS|TIKTOK ADS|META ADS|PAUTA|ANUNCIOS?|LEADS?|CAMPAN\w*|PROMOCION|COMMUNITY MANAGER|AGENCIA)\b/.test(texto))
       return "Publicidad, señalética y set de grabación";

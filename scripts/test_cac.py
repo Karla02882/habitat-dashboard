@@ -78,6 +78,25 @@ class ResumenRemuneracionesTests(unittest.TestCase):
             "Sueldo Example Casey",
         )
 
+    def test_assigns_payroll_to_service_month_in_concept(self) -> None:
+        libro = {
+            "filas": {
+                "cat": ["Remuneracion"],
+                "f": [
+                    ["2026-12-03", 0, 0, "Remuneracion Casey Example - 11/2026", 347.76, 0, 0, "gasto"],
+                    ["2026-12-04", 0, 0, "Sueldo Casey Example - noviembre 2026", 500, 0, 0, "gasto"],
+                    ["2026-12-05", 0, 0, "Sueldo Casey Example", 50, 0, 0, "gasto"],
+                ],
+            },
+        }
+
+        resumen, detalle = resumen_y_detalle_remuneraciones(
+            libro, '["Casey Example"]'
+        )
+
+        self.assertEqual(resumen, {"2026-11": 847.76, "2026-12": 50.0})
+        self.assertEqual(len(detalle["2026-11"]), 2)
+
     def test_ignores_abbreviation_shared_by_authorized_names(self) -> None:
         libro = {
             "filas": {

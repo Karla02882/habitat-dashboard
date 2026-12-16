@@ -24,6 +24,35 @@ def _variantes_alias_nombre(nombre: str) -> set[str]:
     return variantes
 
 
+def _mes_devengado(fecha: str, concepto: str) -> str:
+    texto = _normalizar_nombre(concepto)
+    meses = {
+        "ENERO": 1, "ENE": 1, "FEBRERO": 2, "FEB": 2,
+        "MARZO": 3, "MAR": 3, "ABRIL": 4, "ABR": 4,
+        "MAYO": 5, "MAY": 5, "JUNIO": 6, "JUN": 6,
+        "JULIO": 7, "JUL": 7, "AGOSTO": 8, "AGO": 8,
+        "SEPTIEMBRE": 9, "SETIEMBRE": 9, "SEP": 9, "SET": 9,
+        "OCTUBRE": 10, "OCT": 10, "NOVIEMBRE": 11, "NOV": 11,
+        "DICIEMBRE": 12, "DIC": 12,
+    }
+    periodos: set[str] = set()
+    tokens = texto.split()
+    for indice, token in enumerate(tokens):
+        if token in meses and indice + 1 < len(tokens):
+            anio = tokens[indice + 1]
+            if re.fullmatch(r"20\d{2}", anio):
+                periodos.add(f"{anio}-{meses[token]:02d}")
+        if re.fullmatch(r"20\d{2}", token) and indice + 1 < len(tokens):
+            siguiente = tokens[indice + 1]
+            if siguiente.isdigit() and 1 <= int(siguiente) <= 12:
+                periodos.add(f"{token}-{int(siguiente):02d}")
+        if token.isdigit() and 1 <= int(token) <= 12 and indice + 1 < len(tokens):
+            anio = tokens[indice + 1]
+            if re.fullmatch(r"20\d{2}", anio):
+                periodos.add(f"{anio}-{int(token):02d}")
+    return next(iter(periodos)) if len(periodos) == 1 else fecha[:7]
+
+
 def resumen_y_detalle_remuneraciones(
     libro: dict,
     allowlist_json: str,
@@ -104,7 +133,7 @@ def resumen_y_detalle_remuneraciones(
             monto = float(fila[4] or 0)
         except (TypeError, ValueError) as exc:
             raise ValueError("Una remuneración autorizada no tiene monto válido") from exc
-        mes = fecha[:7]
+        mes = _mes_devengado(fecha, concepto)
         totales[mes] = totales.get(mes, 0.0) + monto
         detalles.setdefault(mes, []).append({
             "fecha": fecha,
