@@ -1,3 +1,4 @@
+import json
 import unittest
 
 from src.cac import resumen_remuneraciones, resumen_y_detalle_remuneraciones
@@ -111,6 +112,93 @@ class ResumenRemuneracionesTests(unittest.TestCase):
             resumen_remuneraciones(libro, '["Casey Example"]'),
             {"2026-01": 100.0},
         )
+
+    def test_assigns_commercial_payroll_names_to_concept_months(self) -> None:
+        nombres_autorizados = [
+            "JANETH KATTY CUCIPACUSA DE LA CRUZ",
+            "JOSEPH JUNIOR MOZOMBITE MENDOZA",
+            "KHAREN JHUNUIT JHOSI ACOSTA BALBIN",
+            "MARIA FERNANDA RAYMUNDO ALEGRE",
+            "MOIXA IVANNA CRISOLOGO AGUIRRE",
+            "PONCE ROBLADILLO ALISON FIORELLA",
+            "ALIAGA ROSALES JORCH JAVIER",
+            "CARLOS SEBASTIAN MERGE DIAZ",
+            "DEYSI MARIA CHUQUILLANAQUI BEDRIÑANA",
+            "KELY BEATRIZ GUERRA MALDONADO",
+            "KEVIN ESTIB VELASCO LEON",
+            "NATALY STEPHANIE IBARRA BAUTISTA",
+            "ROSEMARY ANN SARAVIA ROMERO",
+            "VALERIA ANDREA CASTRO CHILIN",
+            "VICTOR PAUL CARHUAMACA POMA",
+            "Manuel Angulo",
+            "Liz Ramos",
+            "Frank Julcarima",
+            "Rodney Artica",
+            "Paola Rojas",
+            "Xioamara Marticorena",
+            "Jhoseph Mozombite",
+            "Katty Cuicapusa",
+            "Joshep Mozombite",
+            "Maikol Pumacahua",
+            "Patrick Atao",
+            "Deysi Chuquillanqui",
+            "Yerson Benites",
+            "Wilder Bendezu",
+            "Kelly Guerra",
+            "John Cordova Bendezu",
+        ]
+        conceptos = [
+            "Remuneración 01/2026 - Manuel Angulo",
+            "Remuneración 01/2026 - Liz Ramos",
+            "Remuneración 01/2026 - Frank Julcarima",
+            "Remuneración 01/2026 - Rodney Artica",
+            "Remuneración 01/2026 - Paola Rojas",
+            "Remuneración 01/2026 - Xioamara Marticorena",
+            "Remuneración 01/2026 - Jhoseph Mozombite",
+            "Remuneración 01/2026 - Fiorella Ponce",
+            "Remuneración 01/2026 - Katty Cuicapusa",
+            "Adelanto de Remuneracion 01/2026 - Katty Cuicapusa",
+            "Adelanto de Remuneracion 01/2026 Joshep Mozombite",
+            "Remuneracion 02/2026 - Maikol Pumacahua",
+            "Remuneracion 04/2026 - Patrick Atao",
+            "Remuneracion 04/2026 - Deysi Chuquillanqui",
+            "Remuneracion 04/2026 - Yerson Benites",
+            "Remuneracion 04/2026 - Wilder Bendezu",
+            "Remuneracion 06/26 - Kelly Guerra",
+            "Remuneracion 06/26 - Sebastian Merge",
+            "Remuneracion 07/2026 - John Cordova Bendezu",
+            "Remuneracion 08/2026 - Ivanna Crisologo",
+            "Remuneracion 08/2026 - Victor Carhuamaca",
+            "Remuneracion 10/26 - Kharen Acosta",
+            "Remuneracion 10/26 - Valeria Castro",
+        ]
+        libro = {
+            "filas": {
+                "cat": ["Remuneracion"],
+                "f": [
+                    ["2026-12-01", 0, 0, concepto, 10, 0, 0, "gasto"]
+                    for concepto in conceptos
+                ],
+            },
+        }
+
+        resumen, detalle = resumen_y_detalle_remuneraciones(
+            libro, json.dumps(nombres_autorizados)
+        )
+
+        self.assertEqual(
+            resumen,
+            {
+                "2026-01": 110.0,
+                "2026-02": 10.0,
+                "2026-04": 40.0,
+                "2026-06": 20.0,
+                "2026-07": 10.0,
+                "2026-08": 20.0,
+                "2026-10": 20.0,
+            },
+        )
+        self.assertEqual(sum(map(len, detalle.values())), len(conceptos))
 
     def test_matches_authorized_name_tokens_with_intervening_text(self) -> None:
         libro = {
