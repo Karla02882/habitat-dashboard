@@ -1147,6 +1147,11 @@ window.HOJA = {
     var texto = this._normalizarTextoCAC(concepto);
     if (!/\b(COMISION\w*|REMUNERACION\w*|SUELDO\w*|HONORARIO\w*)\b/.test(texto))
       return String(fecha || "").slice(0, 7);
+    var anioValido = function (token) {
+      if (/^20\d{2}$/.test(token || "")) return token;
+      if (/^\d{2}$/.test(token || "")) return "20" + token;
+      return "";
+    };
     var meses = {ENERO:1, ENE:1, FEBRERO:2, FEB:2, MARZO:3, MAR:3,
       ABRIL:4, ABR:4, MAYO:5, MAY:5, JUNIO:6, JUN:6, JULIO:7, JUL:7,
       AGOSTO:8, AGO:8, SEPTIEMBRE:9, SETIEMBRE:9, SEP:9, SET:9,
@@ -1155,12 +1160,14 @@ window.HOJA = {
     var periodos = {};
     for (var i = 0; i < tokens.length; i++) {
       var mes = meses[tokens[i]];
-      if (mes && /^20\d{2}$/.test(tokens[i + 1] || ""))
-        periodos[tokens[i + 1] + "-" + String(mes).padStart(2, "0")] = true;
-      if (/^20\d{2}$/.test(tokens[i]) && /^(?:[1-9]|1[0-2])$/.test(tokens[i + 1] || ""))
-        periodos[tokens[i] + "-" + String(Number(tokens[i + 1])).padStart(2, "0")] = true;
-      if (/^(?:[1-9]|1[0-2])$/.test(tokens[i]) && /^20\d{2}$/.test(tokens[i + 1] || ""))
-        periodos[tokens[i + 1] + "-" + String(Number(tokens[i])).padStart(2, "0")] = true;
+      var anioSiguiente = anioValido(tokens[i + 1]);
+      var anioActual = anioValido(tokens[i]);
+      if (mes && anioSiguiente)
+        periodos[anioSiguiente + "-" + String(mes).padStart(2, "0")] = true;
+      if (anioActual && /^(?:0?[1-9]|1[0-2])$/.test(tokens[i + 1] || ""))
+        periodos[anioActual + "-" + String(Number(tokens[i + 1])).padStart(2, "0")] = true;
+      if (/^(?:0?[1-9]|1[0-2])$/.test(tokens[i]) && anioSiguiente)
+        periodos[anioSiguiente + "-" + String(Number(tokens[i])).padStart(2, "0")] = true;
     }
     var encontrados = Object.keys(periodos);
     return encontrados.length === 1 ? encontrados[0] : String(fecha || "").slice(0, 7);
@@ -1185,6 +1192,9 @@ window.HOJA = {
       return true;
     if (/\bCOMISION\w*\b/.test(texto) &&
         /\b(BANC\w*|BCP|BBVA|INTERBANK|SCOTIABANK|BANBIF|PICHINCHA)\b/.test(texto))
+      return true;
+    if (/\bCOMISION\w*\b/.test(texto) &&
+        /\bTRAN?SPASO\b/.test(texto) && /\bO\s+P\b/.test(texto))
       return true;
     if (/\bCOMISION\w*\b/.test(texto) &&
         /\b(PAGO.*RECIBOS? DE LUZ|RECIBOS? DE LUZ)\b/.test(texto))

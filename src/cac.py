@@ -26,6 +26,13 @@ def _variantes_alias_nombre(nombre: str) -> set[str]:
 
 def _mes_devengado(fecha: str, concepto: str) -> str:
     texto = _normalizar_nombre(concepto)
+    def anio_valido(token: str) -> str | None:
+        if re.fullmatch(r"20\d{2}", token):
+            return token
+        if re.fullmatch(r"\d{2}", token):
+            return f"20{token}"
+        return None
+
     meses = {
         "ENERO": 1, "ENE": 1, "FEBRERO": 2, "FEB": 2,
         "MARZO": 3, "MAR": 3, "ABRIL": 4, "ABR": 4,
@@ -39,16 +46,17 @@ def _mes_devengado(fecha: str, concepto: str) -> str:
     tokens = texto.split()
     for indice, token in enumerate(tokens):
         if token in meses and indice + 1 < len(tokens):
-            anio = tokens[indice + 1]
-            if re.fullmatch(r"20\d{2}", anio):
+            anio = anio_valido(tokens[indice + 1])
+            if anio:
                 periodos.add(f"{anio}-{meses[token]:02d}")
-        if re.fullmatch(r"20\d{2}", token) and indice + 1 < len(tokens):
+        anio = anio_valido(token)
+        if anio and indice + 1 < len(tokens):
             siguiente = tokens[indice + 1]
             if siguiente.isdigit() and 1 <= int(siguiente) <= 12:
-                periodos.add(f"{token}-{int(siguiente):02d}")
+                periodos.add(f"{anio}-{int(siguiente):02d}")
         if token.isdigit() and 1 <= int(token) <= 12 and indice + 1 < len(tokens):
-            anio = tokens[indice + 1]
-            if re.fullmatch(r"20\d{2}", anio):
+            anio = anio_valido(tokens[indice + 1])
+            if anio:
                 periodos.add(f"{anio}-{int(token):02d}")
     return next(iter(periodos)) if len(periodos) == 1 else fecha[:7]
 
@@ -121,8 +129,9 @@ def resumen_y_detalle_remuneraciones(
         if not patron_remuneracion.search(texto):
             continue
         concepto_normalizado = _normalizar_nombre(concepto)
-        concepto_completo = f" {concepto_normalizado} "
-        if not any(f" {alias} " in concepto_completo for alias in aliases):
+        tokens_concepto = set(concepto_normalizado.split())
+        if not any(set(alias.split()).issubset(tokens_concepto)
+                   for alias in aliases):
             continue
         fecha = str(fila[0] or "")
         try:

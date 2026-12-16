@@ -26,6 +26,8 @@ vm.runInNewContext(script[1], context);
 const hoja = context.window.HOJA;
 
 const gastosExcluidos = [
+  "Comision transpaso O/P",
+  "Comisión traspaso O/P",
   "Adelanto de viniles para ventanas de entrada - Manzanos",
   "Cancelación de sillas para sed de grabación - hábitat",
   "bebidas Halloween - Habitat",
@@ -81,6 +83,14 @@ assert.strictEqual(
 assert.strictEqual(
   hoja._mesDevengadoCAC("2026-12-15", "Remuneracion Kevin Velasco - 11/2026"),
   "2026-11"
+);
+assert.strictEqual(
+  hoja._mesDevengadoCAC("2026-12-15", "Comision por ventas 01/2026"),
+  "2026-01"
+);
+assert.strictEqual(
+  hoja._mesDevengadoCAC("2026-12-15", "Comision por ventas 01/26"),
+  "2026-01"
 );
 
 hoja._cac = {

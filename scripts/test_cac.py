@@ -97,6 +97,36 @@ class ResumenRemuneracionesTests(unittest.TestCase):
         self.assertEqual(resumen, {"2026-11": 847.76, "2026-12": 50.0})
         self.assertEqual(len(detalle["2026-11"]), 2)
 
+    def test_assigns_two_digit_numeric_period_to_payroll(self) -> None:
+        libro = {
+            "filas": {
+                "cat": ["Remuneracion"],
+                "f": [
+                    ["2026-12-03", 0, 0, "Sueldo Casey Example (01/26)", 100, 0, 0, "gasto"],
+                ],
+            },
+        }
+
+        self.assertEqual(
+            resumen_remuneraciones(libro, '["Casey Example"]'),
+            {"2026-01": 100.0},
+        )
+
+    def test_matches_authorized_name_tokens_with_intervening_text(self) -> None:
+        libro = {
+            "filas": {
+                "cat": ["Remuneracion"],
+                "f": [
+                    ["2026-11-08", 0, 0, "Sueldo Casey - RHE - Example", 75, 0, 0, "gasto"],
+                ],
+            },
+        }
+
+        self.assertEqual(
+            resumen_remuneraciones(libro, '["Casey Elizabeth Example"]'),
+            {"2026-11": 75.0},
+        )
+
     def test_ignores_abbreviation_shared_by_authorized_names(self) -> None:
         libro = {
             "filas": {
