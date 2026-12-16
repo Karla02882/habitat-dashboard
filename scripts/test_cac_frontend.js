@@ -92,6 +92,16 @@ assert.strictEqual(
   hoja._mesDevengadoCAC("2026-12-15", "Comision por ventas 01/26"),
   "2026-01"
 );
+const remuneracionesPorMes = hoja._remuneracionesPorMesCAC(
+  {"2026-12": 347.76},
+  {"2026-12": [{
+    fecha: "2026-12-03",
+    concepto: "Remuneracion Kevin Velasco - 11/26",
+    monto: 347.76
+  }]}
+);
+assert.strictEqual(remuneracionesPorMes["2026-11"].monto, 347.76);
+assert.strictEqual(remuneracionesPorMes["2026-12"], undefined);
 
 hoja._cac = {
   gastos: [{
