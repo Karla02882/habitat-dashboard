@@ -25,6 +25,7 @@ HOJAS = [
     ("crm-informe", "crm-informe", "Informe"),
     ("informe-quincenal", "informe-quincenal", "Informe mensual"),
     ("marketing", "marketing", "Marketing"),
+    ("objetivos", "objetivos", "Objetivos"),
     ("cabidas", "cabidas", "Cabidas"),
     ("bitacora", "bitacora", "Bitácora"),
     ("contratos", "contratos", "Contratos"),

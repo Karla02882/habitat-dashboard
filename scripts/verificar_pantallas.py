@@ -58,7 +58,7 @@ def _levantar_servidor():
         f"el barrido no pudo levantar su servidor en {URL}. Sin el no hay nada "
         f"que medir: se corta en vez de dar un verde vacio.")
 
-HOJAS = ["hoy", "caja", "gasto-d", "compras", "contasis", "ratios-axion", "comparativo", "comercial-d", "asesores", "crm", "crm-informe", "informe-quincenal", "marketing",
+HOJAS = ["hoy", "caja", "gasto-d", "compras", "contasis", "ratios-axion", "comparativo", "comercial-d", "asesores", "crm", "crm-informe", "informe-quincenal", "marketing", "objetivos",
          "obras-d", "cabidas", "bitacora", "contratos", "cotizaciones", "atencion",
          "cronogramas",
          "stock", "cambios-stock", "clientes", "morosos", "observaciones", "estado"]

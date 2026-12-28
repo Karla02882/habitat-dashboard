@@ -718,6 +718,7 @@ var GRUPOS = [
   {nombre: "Resumen",   hojas: ["hoy"]},
   {nombre: "Finanzas",  hojas: ["caja", "gasto-d", "compras", "contasis", "ratios-axion", "comparativo"]},
   {nombre: "Comercial", hojas: ["comercial-d", "asesores", "crm", "crm-informe", "marketing", "stock", "cambios-stock", "clientes", "morosos"]},
+  {nombre: "Objetivos",  hojas: ["objetivos"]},
   {nombre: "Obras",     hojas: ["obras-d", "cabidas", "bitacora", "contratos", "cotizaciones", "atencion", "cronogramas"]},
   {nombre: "Informes",  hojas: ["informe-quincenal"]},
   {nombre: "Estado",    hojas: ["observaciones", "estado"]}
@@ -750,6 +751,7 @@ var HOJAS = [
   {id: "crm-informe",  nombre: "Informe",      arch: "crm-informe.html"},
   {id: "informe-quincenal", nombre: "Informe mensual", arch: "informe-quincenal.html"},
   {id: "marketing",    nombre: "Marketing",    arch: "marketing.html"},
+  {id: "objetivos",    nombre: "Objetivos",    arch: "objetivos.html"},
   {id: "cabidas",      nombre: "Cabidas",      arch: "cabidas.html"},
   {id: "bitacora",     nombre: "Bitácora",     arch: "bitacora.html"},
   {id: "contratos",    nombre: "Contratos",    arch: "contratos.html"},

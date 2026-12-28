@@ -168,14 +168,14 @@ SOLO_VE = {
     # las siete subhojas del grupo Obras de `cockpit.js`, en su orden
     ROL_OBRAS: ["obras-d", "cabidas", "bitacora", "contratos", "cotizaciones", "atencion",
                 "cronogramas"],
-    ROL_VENTAS: ["comercial-d", "asesores", "crm", "crm-informe", "marketing", "stock"],
+    ROL_VENTAS: ["comercial-d", "asesores", "crm", "crm-informe", "marketing", "objetivos", "stock"],
 }
 
 _HOJAS_CACHE: dict = {}
 _HOJAS_CANDADO = threading.Lock()
 HOJAS_MINIMO = ["hoy", "caja", "comercial-d", "gasto-d", "obras-d", "compras", "contasis",
                 "ratios-axion", "comparativo",
-                "ventas-kpi", "asesores", "crm", "crm-informe", "informe-quincenal", "marketing",
+                "ventas-kpi", "asesores", "crm", "crm-informe", "informe-quincenal", "marketing", "objetivos",
                 "cabidas", "bitacora", "contratos", "cotizaciones", "atencion",
                 "cronogramas", "stock", "cambios-stock", "clientes", "morosos", "estado"]
 

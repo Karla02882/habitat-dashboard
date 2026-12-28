@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Habitat">
-<link rel="stylesheet" href="cockpit.css?v=1796075329">
+<link rel="stylesheet" href="cockpit.css?v=1798479545">
 </head>
 <body>
 <div class="envoltorio">
@@ -22,7 +22,7 @@
            alt="Habitat Inmobiliaria">
       <div class="hoja-nombre" id="hoja-nombre">Cockpit</div>
       <div class="cabecera-der" id="cab-der"
-           data-version="v38 · 248b41d · 2026-12-16">cargando…</div>
+           data-version="v40 · 27f0f03 · 2026-12-16">cargando…</div>
       <button class="btn-act" id="btn-act" title="Actualizar ahora" aria-label="Actualizar ahora">Actualizar ahora</button>
       <button class="btn-instalar" id="btn-instalar" type="button" title="Instalar la app" aria-label="Instalar la app" hidden>Instalar app</button>
       <a class="salir" id="salir" href="/salir" hidden>Salir</a>
@@ -12698,6 +12698,365 @@ window.REGISTRO = {};
 
 (function () {
   var __anterior = window.HOJA;
+  window.HOJA = {
+    id: "objetivos",
+    nombre: "Objetivos",
+    titulo: "Objetivos de Marketing · 2026",
+    pregunta: "¿Qué metas anuales definió Marketing para 2026 y qué resultados registra?",
+    fuentes: [],
+    sinRazonObra: true,
+    sinPeriodo: true,
+    filtros: [],
+    ventanas: {},
+
+    objetivos: [
+      {
+        id: "OBJ 1",
+        objetivo: "Expandir la visibilidad de la marca en un 80%, enfocándose en el público joven de 25 a 44 años, mediante la realización de campañas de branding que refuercen los valores y la identidad de la empresa en el 2026.",
+        kpi: "% de crecimiento de visibilidad.",
+        tablas: [{
+          titulo: "Seguimiento mensual",
+          columnas: ["Mes", "Resultado"],
+          filas: [
+            ["Enero", "—"], ["Febrero", "—"], ["Marzo", "—"],
+            ["Abril", "—"], ["Mayo", "—"], ["Junio", "—"],
+            ["Julio", "—"], ["Agosto", "—"], ["Setiembre", "—"],
+            ["Octubre", "—"], ["Noviembre", "—"], ["Diciembre", "—"],
+            ["TOTAL", "—"]
+          ]
+        }]
+      },
+      {
+        id: "OBJ 2",
+        objetivo: "Incrementar la tasa de fidelización de clientes en un 80% para diciembre de 2026 mediante la implementación de un programa de recompensas y seguimiento postventa.",
+        kpi: "Tasa de fidelización.",
+        tablas: [
+          {
+            titulo: "Clientes con recompra",
+            columnas: ["Mes", "Cliente", "Primera compra", "Segunda compra", "Número de clientes"],
+            filas: [
+              ["Enero", "REYES MARCIAL TIBURCIO", "2025-10-05", "2026-01-27", "2"],
+              ["Enero", "CORPORACION BREA SRL", "2025-07-23", "2026-01-27", "—"],
+              ["Febrero", "—", "—", "—", "0"],
+              ["Marzo", "CREYSLI ANGEL ORDOÑEZ FABIAN", "2023-09-19", "2026-03-17", "1"],
+              ["Abril", "—", "—", "—", "0"],
+              ["Mayo", "MARIA DEL CARMEN PALOMINO", "2024-12-31", "2026-05-27", "2"],
+              ["Mayo", "VICTOR RENZO CARDENAS TAPIA", "2025-05-06", "2026-05-13", "—"],
+              ["Junio", "PIERE ALAN QUISPE DIAZ", "2025-09-03", "2026-06-19", "2"],
+              ["Junio", "ROGER TUNQUE ÑAHUI", "2025-02-08", "28/06/2026", "—"],
+              ["Julio", "—", "—", "—", "0"],
+              ["Agosto", "RICARDO ANTONIO CAIRAMPOMA ARTEAGA", "2025-01-14", "2026-08-07", "2"],
+              ["Agosto", "MOISES AULO ILIZARBE DOLORIER", "2024-05-11", "2026-08-05", "—"],
+              ["Setiembre", "GABY ANGELICA TOLEDO FLORES", "2023-12-11", "2026-09-23", "1"],
+              ["Octubre", "—", "—", "—", "0"],
+              ["Noviembre", "—", "—", "—", "0"],
+              ["Diciembre", "—", "—", "—", "0"],
+              ["TOTAL", "—", "—", "—", "10"]
+            ]
+          },
+          {
+            titulo: "Tasa de fidelización mensual",
+            columnas: ["Mes", "Total de ventas", "Número de clientes recompra", "Clientes distintos", "Fidelización %"],
+            filas: [
+              ["Enero", "11", "1", "10", "0.1"],
+              ["Febrero", "17", "0", "14", "0"],
+              ["Marzo", "11", "1", "11", "0.09090909090909091"],
+              ["Abril", "2", "0", "2", "0"],
+              ["Mayo", "9", "2", "8", "0.25"],
+              ["Junio", "10", "2", "8", "0.25"],
+              ["Julio", "4", "0", "4", "0"],
+              ["Agosto", "13", "2", "10", "0.2"],
+              ["Setiembre", "4", "1", "4", "0.25"],
+              ["Octubre", "6", "0", "6", "0"],
+              ["Noviembre", "11", "0", "10", "0"],
+              ["Diciembre", "6", "0", "6", "0"],
+              ["TOTAL", "104", "9", "93", "—"]
+            ]
+          }
+        ]
+      },
+      {
+        id: "OBJ 3",
+        objetivo: "Reducir el número de campañas por proyecto en un 60% durante el año 2026.",
+        kpi: "% de reducción de campañas por proyecto.",
+        tablas: [{
+          titulo: "Campañas por año",
+          columnas: ["Mes", "Número de campañas 2025", "Número de campañas 2026", "Reducción %"],
+          filas: [
+            ["Enero", "7", "9", "-0.2857142857142857"],
+            ["Febrero", "9", "11", "-0.2222222222222222"],
+            ["Marzo", "7", "9", "-0.2857142857142857"],
+            ["Abril", "7", "5", "0.2857142857142857"],
+            ["Mayo", "10", "7", "0.3"],
+            ["Junio", "8", "9", "-0.125"],
+            ["Julio", "7", "6", "0.14285714285714285"],
+            ["Agosto", "8", "4", "0.5"],
+            ["Setiembre", "12", "5", "0.5833333333333334"],
+            ["Octubre", "10", "15", "-0.5"],
+            ["Noviembre", "11", "4", "0.6363636363636364"],
+            ["Diciembre", "3", "4", "-0.3333333333333333"],
+            ["TOTAL", "99", "88", "—"]
+          ]
+        }]
+      },
+      {
+        id: "OBJ 4",
+        objetivo: "Aumentar el alcance en cada red social teniendo un promedio de 20% durante el año mediante contenido optimizado y estrategias de publicidad.",
+        kpi: "% de crecimiento del alcance por red.",
+        tablas: [{
+          titulo: "Alcance por red social",
+          columnas: ["Mes", "Facebook · alcance", "Facebook · variación", "Facebook · %", "Instagram · alcance", "Instagram · variación", "Instagram · %", "TikTok · alcance", "TikTok · variación", "TikTok · %"],
+          filas: [
+            ["Base 2025", "1,633,351", "—", "—", "270,196", "—", "—", "617,000", "—", "—"],
+            ["Enero", "596,600", "-1,036,751", "4.9245283018867925", "10,949", "-259,247", "0.6823909035033805", "39,000", "-578,000", "-0.04878048780487805"],
+            ["Febrero", "207,700", "-388,900", "-0.6518605430774388", "15,397", "4,448", "0.4062471458580692", "55,900", "16,900", "0.43333333333333335"],
+            ["Marzo", "371,500", "163,800", "0.7886374578719306", "22,917", "7,520", "0.48840683249983763", "55,900", "0", "0"],
+            ["Abril", "250,300", "-121,200", "-0.3262449528936743", "3,338", "-19,579", "-0.8543439368154645", "43,500", "-12,400", "-0.22182468694096602"],
+            ["Mayo", "426,500", "176,200", "0.7039552536955653", "13,399", "10,061", "3.0140802875973636", "71,700", "28,200", "0.6482758620689655"],
+            ["Junio", "476,600", "50,100", "0.11746776084407971", "17,031", "3,632", "0.2710650048511083", "54,000", "-17,700", "-0.24686192468619247"],
+            ["Julio", "658,114", "181,514", "0.38085186739404114", "5,900", "-11,131", "-0.6535728964828842", "238,000", "184,000", "3.4074074074074074"],
+            ["Agosto", "700,459", "42,345", "0.06434295577969774", "8,800", "2,900", "0.4915254237288136", "31,000", "-207,000", "-0.8697478991596639"],
+            ["Setiembre", "536,955", "-163,504", "-0.2334240833510598", "63,698", "54,898", "6.238409090909091", "5,600", "-25,400", "-0.8193548387096774"],
+            ["Octubre", "591,193", "54,238", "0.10101032674991386", "89,032", "25,334", "0.39772049357907624", "37,800", "32,200", "5.75"],
+            ["Noviembre", "466,092", "-125,101", "-0.21160771524696673", "35,673", "-53,359", "-0.5993238386198221", "31,000", "-6,800", "-0.17989417989417988"],
+            ["Diciembre", "446,855", "-19,237", "-0.041272967568634515", "29,793", "-5,880", "-0.16483054410898998", "23,000", "-8,000", "-0.25806451612903225"],
+            ["TOTAL", "5,728,868", "4,095,517", "2.5074322665489537", "315,927", "45,731", "0.16925121023257192", "686,400", "69,400", "0.11247974068071313"]
+          ]
+        }]
+      },
+      {
+        id: "OBJ 5",
+        objetivo: "Incrementar el número de seguidores en Facebook en un 50% durante el 2026.",
+        kpi: "% de crecimiento de seguidores.",
+        tablas: [{
+          titulo: "Seguidores de Facebook",
+          columnas: ["Mes", "Total de seguidores", "Seguimientos", "Dejaron de seguir", "Netos", "%"],
+          filas: [
+            ["Enero", "3,337", "64", "14", "50", "0.014983518130056937"],
+            ["Febrero", "3,387", "163", "16", "147", "0.043401240035429584"],
+            ["Marzo", "3,534", "92", "14", "78", "0.022071307300509338"],
+            ["Abril", "3,612", "41", "10", "31", "0.00858250276854928"],
+            ["Mayo", "3,643", "85", "13", "72", "0.01976393082624211"],
+            ["Junio", "3,715", "73", "9", "64", "0.017227456258411843"],
+            ["Julio", "3,779", "49", "5", "44", "0.011643291876157714"],
+            ["Agosto", "3,823", "40", "15", "25", "0.006539366989275438"],
+            ["Setiembre", "3,848", "60", "17", "43", "0.011174636174636175"],
+            ["Octubre", "3,891", "74", "14", "60", "0.015420200462606014"],
+            ["Noviembre", "3,951", "46", "12", "34", "0.008605416350291066"],
+            ["Diciembre", "—", "—", "—", "—", "—"],
+            ["TOTAL", "—", "—", "—", "—", "0.1794128671721655"]
+          ]
+        }]
+      },
+      {
+        id: "OBJ 6",
+        objetivo: "Incrementar el número de seguidores en Instagram en un 20% durante el 2026.",
+        kpi: "% de crecimiento de seguidores.",
+        tablas: [{
+          titulo: "Seguidores de Instagram",
+          columnas: ["Mes", "Total de seguidores", "Seguimientos", "Dejaron de seguir", "Netos", "%"],
+          filas: [
+            ["Enero", "1,102", "10", "12", "-2", "-0.0018148820326678765"],
+            ["Febrero", "1,100", "22", "9", "13", "0.011818181818181818"],
+            ["Marzo", "1,113", "23", "6", "17", "0.015274034141958671"],
+            ["Abril", "1,130", "7", "3", "4", "0.0035398230088495575"],
+            ["Mayo", "1,134", "7", "11", "-4", "-0.003527336860670194"],
+            ["Junio", "1,130", "23", "8", "15", "0.01327433628318584"],
+            ["Julio", "1,145", "21", "10", "11", "0.00960698689956332"],
+            ["Agosto", "1,156", "35", "11", "24", "0.020761245674740483"],
+            ["Setiembre", "1,180", "45", "12", "33", "0.027966101694915254"],
+            ["Octubre", "1,213", "46", "23", "23", "0.018961253091508656"],
+            ["Noviembre", "1,236", "19", "7", "12", "0.009708737864077669"],
+            ["Diciembre", "—", "—", "—", "0", "—"],
+            ["TOTAL", "—", "—", "—", "146", "0.1255684815836432"]
+          ]
+        }]
+      },
+      {
+        id: "OBJ 7",
+        objetivo: "Incrementar el número de seguidores en TikTok en un 20% durante el 2026.",
+        kpi: "% de crecimiento de seguidores.",
+        tablas: [{
+          titulo: "Seguidores de TikTok",
+          columnas: ["Mes", "Total de seguidores", "Seguidores netos", "%"],
+          filas: [
+            ["Enero", "23,959", "99", "—"],
+            ["Febrero", "24,058", "47", "0.0041"],
+            ["Marzo", "24,105", "164", "0.002"],
+            ["Abril", "24,269", "74", "0.0068"],
+            ["Mayo", "24,343", "75", "0.003"],
+            ["Junio", "24,418", "56", "0.0031"],
+            ["Julio", "24,474", "74", "0.0023"],
+            ["Agosto", "24,548", "64", "0.003"],
+            ["Setiembre", "24,612", "221", "0.0026"],
+            ["Octubre", "24,833", "31", "0.009"],
+            ["Noviembre", "24,864", "40", "0.0012"],
+            ["Diciembre", "24,904", "—", "0.0016"],
+            ["TOTAL", "24,904", "945", "0.0387"]
+          ]
+        }]
+      },
+      {
+        id: "OBJ 8",
+        objetivo: "Colaborar con al menos 2 influencers locales para promover proyectos inmobiliarios en el año 2026.",
+        kpi: "N° de influencers contratados.",
+        tablas: [{
+          titulo: "Influencers locales",
+          columnas: ["Mes", "Influencers locales"],
+          filas: [
+            ["Enero", "1. Omar Vito"], ["Febrero", "—"], ["Marzo", "—"],
+            ["Abril", "—"], ["Mayo", "—"], ["Junio", "—"],
+            ["Julio", "—"], ["Agosto", "—"], ["Setiembre", "—"],
+            ["Octubre", "—"], ["Noviembre", "—"], ["Diciembre", "—"],
+            ["TOTAL", "1"]
+          ]
+        }]
+      },
+      {
+        id: "OBJ 9",
+        objetivo: "Alcanzar una asistencia mínima de 50 prospectos calificados en eventos inmobiliarios organizados durante el año 2026.",
+        kpi: "N° de prospectos calificados por evento.",
+        tablas: [{
+          titulo: "Feria del Hogar",
+          columnas: ["Mes", "Prospectos", "Contactado", "No responde", "Seguimiento", "Desestimado", "Vendido"],
+          filas: [
+            ["Abril", "101", "41", "29", "30", "—", "1"],
+            ["Julio", "11", "9", "1", "—", "1", "—"],
+            ["TOTAL", "112", "50", "30", "30", "1", "1"]
+          ]
+        }]
+      },
+      {
+        id: "OBJ 10",
+        objetivo: "Realizar visitas comerciales y activaciones de marca en al menos 6 ciudades donde se concentra nuestro público objetivo antes de diciembre del 2026.",
+        kpi: "N° de ciudades con visitas o activaciones.",
+        tablas: [{
+          titulo: "Activaciones y ciudades",
+          columnas: ["Mes", "Activaciones", "Nombre / ciudad", "%"],
+          filas: [
+            ["Enero", "0", "—", "0"], ["Febrero", "—", "—", "—"],
+            ["Marzo", "0", "—", "0"], ["Abril", "—", "—", "—"],
+            ["Mayo", "0", "—", "0"], ["Junio", "—", "—", "—"],
+            ["Julio", "0", "—", "0"], ["Agosto", "—", "—", "—"],
+            ["Setiembre", "0", "—", "0"], ["Octubre", "—", "—", "—"],
+            ["Noviembre", "0", "—", "0"], ["Diciembre", "—", "—", "—"],
+            ["TOTAL", "—", "—", "—"]
+          ]
+        }]
+      },
+      {
+        id: "OBJ 11",
+        objetivo: "Limitar la inversión total con un promedio en tema digital y tradicional a S/.60,000 durante el 2026.",
+        kpi: "Inversión anual (digital + tradicional).",
+        tablas: [{
+          titulo: "Inversión mensual",
+          columnas: ["Mes", "Tradicional", "Digital", "Total"],
+          filas: [
+            ["Enero", "23,800.45", "4,233.87", "28,034.32"],
+            ["Febrero", "1,708.00", "2,653.68", "4,361.68"],
+            ["Marzo", "6,362.02", "3,834.44", "10,196.46"],
+            ["Abril", "4,486.00", "6,391.12", "10,877.12"],
+            ["Mayo", "259.60", "6,000.00", "6,259.60"],
+            ["Junio", "2,192.30", "3,000.00", "5,192.30"],
+            ["Julio", "10,019.70", "3,374.78", "13,394.48"],
+            ["Agosto", "12,833.40", "6,000.00", "18,833.40"],
+            ["Setiembre", "5,490.00", "6,085.00", "11,575.00"],
+            ["Octubre", "7,332.53", "6,000.00", "13,332.53"],
+            ["Noviembre", "6,070.70", "6,000.00", "12,070.70"],
+            ["Diciembre", "1,378.50", "6,000.00", "7,378.50"],
+            ["TOTAL", "81,933.20", "59,572.89", "141,506.09"]
+          ]
+        }]
+      },
+      {
+        id: "OBJ 12",
+        objetivo: "Publicar 240 contenidos en redes sociales de manera anual, incluyendo 120 videos en TikTok y 120 publicaciones en Instagram y 120 en Facebook durante el 2026.",
+        kpi: "N° de contenidos publicados.",
+        tablas: [{
+          titulo: "Publicaciones por red",
+          columnas: ["Mes", "Facebook · post", "Facebook · videos", "Facebook · reel", "Facebook · total", "Instagram · post", "Instagram · videos", "Instagram · reel", "Instagram · total", "TikTok · reels", "TikTok · total", "Total de contenidos"],
+          filas: [
+            ["Enero", "7", "0", "21", "28", "5", "0", "10", "15", "12", "12", "55"],
+            ["Febrero", "11", "0", "25", "36", "9", "0", "8", "17", "19", "19", "72"],
+            ["Marzo", "23", "0", "15", "38", "6", "0", "2", "8", "20", "20", "66"],
+            ["Abril", "9", "0", "20", "29", "9", "0", "5", "14", "15", "15", "58"],
+            ["Mayo", "18", "0", "9", "27", "3", "0", "6", "9", "13", "13", "49"],
+            ["Junio", "23", "0", "19", "42", "1", "0", "6", "7", "18", "18", "67"],
+            ["Julio", "15", "0", "9", "24", "6", "0", "6", "12", "17", "17", "53"],
+            ["Agosto", "13", "0", "12", "25", "11", "0", "10", "21", "13", "13", "59"],
+            ["Setiembre", "33", "0", "13", "46", "15", "0", "11", "26", "19", "19", "91"],
+            ["Octubre", "10", "0", "17", "27", "7", "0", "14", "21", "28", "28", "76"],
+            ["Noviembre", "31", "0", "19", "50", "31", "0", "19", "50", "19", "19", "119"],
+            ["Diciembre", "7", "0", "20", "27", "7", "0", "20", "27", "16", "16", "70"],
+            ["TOTAL", "200", "0", "199", "399", "110", "0", "117", "227", "209", "209", "835"]
+          ]
+        }]
+      },
+      {
+        id: "OBJ 13",
+        objetivo: "Lanzar al menos 1 campaña de branding cada trimestre, con el fin de mantener una presencia constante en la mente del consumidor y consolidar la identidad de la marca para finales del 2026.",
+        kpi: "N° de campañas de branding por trimestre.",
+        tablas: [{
+          titulo: "Seguimiento trimestral",
+          columnas: ["Trimestre", "Meta de campañas", "Campañas registradas"],
+          filas: [
+            ["Enero–marzo", "1", "—"],
+            ["Abril–junio", "1", "—"],
+            ["Julio–setiembre", "1", "—"],
+            ["Octubre–diciembre", "1", "—"],
+            ["TOTAL", "4", "—"]
+          ]
+        }]
+      }
+    ],
+
+    pintar: function () {
+      var self = this;
+      var h = '<div class="d-lienzo"><div class="nota">Metas anuales de Marketing 2026 · ' +
+        'versionadas según la actualización indicada por Marketing. Los cuadros de ' +
+        'seguimiento mensual conservan los resultados registrados en el Excel.</div>';
+      this.objetivos.forEach(function (o) {
+        h += '<div class="tarjeta"><span class="overline">' + esc(o.id) +
+          ' · Marketing</span><h3>' + esc(o.objetivo) + '</h3>' +
+          '<p class="mas"><b>KPI:</b> ' + esc(o.kpi) + '</p>';
+        o.tablas.forEach(function (t) {
+          var numericas = t.columnas.map(function (_, i) {
+            var valores = t.filas.map(function (fila) {
+              return String(fila[i] === null || fila[i] === undefined ? "" : fila[i]);
+            }).filter(function (v) { return v !== "" && v !== "—"; });
+            return valores.length > 0 && valores.every(function (v) {
+              return /^-?\d[\d,]*(\.\d+)?$/.test(v);
+            });
+          });
+          h += '<h4 class="persp">' + esc(t.titulo) + '</h4>' +
+            '<div class="envoltura-tabla"><table class="datos"><thead><tr>';
+          t.columnas.forEach(function (c, i) {
+            h += '<th' + (numericas[i] ? ' class="num"' : '') + '>' + esc(c) + '</th>';
+          });
+          h += '</tr></thead><tbody>';
+          t.filas.forEach(function (fila) {
+            var total = fila[0] === "TOTAL";
+            h += '<tr' + (total ? ' class="total"' : '') + '>';
+            fila.forEach(function (v, i) {
+              h += '<td' + (numericas[i] ? ' class="num"' : '') + '>' +
+                esc(v === null || v === undefined || v === "" ? "—" : v) + '</td>';
+            });
+            h += '</tr>';
+          });
+          h += '</tbody></table></div>';
+        });
+        h += '</div>';
+      });
+      return h + '</div>';
+    }
+  };
+  window.REGISTRO["objetivos"] = window.HOJA;
+  window.HOJA = __anterior;
+})();
+
+
+(function () {
+  var __anterior = window.HOJA;
   function cbProyectar(e) {
     var n = function (k, porDefecto) {
       var v = e[k];
@@ -16625,6 +16984,6 @@ window.REGISTRO = {};
 })();
 
 </script>
-<script src="cockpit.js?v=1796075329"></script>
+<script src="cockpit.js?v=1798479545"></script>
 </body>
 </html>
