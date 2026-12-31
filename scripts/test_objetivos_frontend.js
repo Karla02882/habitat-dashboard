@@ -34,6 +34,8 @@ const facturacion = ventas.objetivos.find((objetivo) => objetivo.persistId === "
 const crecimiento = ventas.objetivos.find((objetivo) => objetivo.persistId === "vcrecimiento");
 const leads = ventas.objetivos.find((objetivo) => objetivo.persistId === "vleads");
 const seguidoresFacebook = hoja.objetivos[4].tablas[0];
+const estadoCde = hoja.buscarObjetivo("gp1");
+const grupoGestion = hoja.grupos().find((area) => area.id === "gestion-proyectos");
 
 assert.equal(hoja.objetivos.length, 13);
 assert.equal(hoja.grupos().length, 7);
@@ -52,6 +54,15 @@ assert.equal(hoja.formato(60000, "dinero"), "S/ 60,000.00");
 assert.equal(hoja.formato(0.125568, "percent", 100), "12.56%");
 assert.equal(hoja.formatoMeta(20.8, "percent"), "21%");
 assert.equal(hoja.formatoMeta(60000, "dinero"), "S/ 60,000");
+assert.match(hoja.renderObjetivo(estadoCde, grupoGestion), /Pendiente de registrar/);
+hoja.puedeEditar = true;
+assert.match(hoja.renderObjetivo(estadoCde, grupoGestion), /<option value="1">Sí se hizo<\/option>/);
+hoja.aplicarCambio("gp1:0:0:1", 1);
+hoja.puedeEditar = false;
+assert.match(hoja.renderObjetivo(estadoCde, grupoGestion), /Sí se hizo/);
+hoja.aplicarCambio("gp1:0:0:1", 0);
+assert.match(hoja.renderObjetivo(estadoCde, grupoGestion), /No se hizo/);
+hoja.aplicarCambio("gp1:0:0:1", null);
 const metaEditable = hoja.objetivos[10];
 hoja.aplicarCambio("mkt11:0:0:0", 60.8);
 assert.equal(metaEditable.meta, 61);

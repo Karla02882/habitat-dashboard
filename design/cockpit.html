@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Habitat">
-<link rel="stylesheet" href="cockpit.css?v=1798734747">
+<link rel="stylesheet" href="cockpit.css?v=1798735489">
 </head>
 <body>
 <div class="envoltorio">
@@ -22,7 +22,7 @@
            alt="Habitat Inmobiliaria">
       <div class="hoja-nombre" id="hoja-nombre">Cockpit</div>
       <div class="cabecera-der" id="cab-der"
-           data-version="v44 · d4c49ad · 2026-12-31">cargando…</div>
+           data-version="v45 · 2216cdb · 2026-12-31">cargando…</div>
       <button class="btn-act" id="btn-act" title="Actualizar ahora" aria-label="Actualizar ahora">Actualizar ahora</button>
       <button class="btn-instalar" id="btn-instalar" type="button" title="Instalar la app" aria-label="Instalar la app" hidden>Instalar app</button>
       <a class="salir" id="salir" href="/salir" hidden>Salir</a>
@@ -13221,7 +13221,7 @@ window.REGISTRO = {};
         id: "gestion-proyectos",
         nombre: "Gestión de proyectos",
         objetivos: [
-          {persistId:"gp1",id:"Gestión de proyectos · 1",objetivo:"Mantener actualizado el CDE (common data environment), facilitando la colaboración en tiempo real entre los equipos de trabajo.",kpi:"Actualización del CDE",meta:null,resultado:null},
+          {persistId:"gp1",id:"Gestión de proyectos · 1",objetivo:"Mantener actualizado el CDE (common data environment), facilitando la colaboración en tiempo real entre los equipos de trabajo.",kpi:"Actualización del CDE",meta:null,resultado:null,estadoManual:true},
           {persistId:"gp2",id:"Gestión de proyectos · 2",objetivo:"Implementar al menos 1 propuesta arquitectónica con enfoque ecoeficiente antes de finalizar 2026.",kpi:"Propuestas ecoeficientes implementadas",meta:1,unidad:"cantidad",modo:"min",resultado:null},
           {persistId:"gp2energia",id:"Gestión de proyectos · 2",objetivo:"Reducir el consumo energético en un 15% mediante una propuesta arquitectónica ecoeficiente.",kpi:"Reducción del consumo energético",meta:15,unidad:"percent",modo:"min",resultado:null},
           {persistId:"gp3",id:"Gestión de proyectos · 3",objetivo:"Culminar el 90% de los proyectos gestionados durante el año.",kpi:"Proyectos culminados",meta:90,unidad:"percent",modo:"min",resultado:null},
@@ -14199,6 +14199,21 @@ window.REGISTRO = {};
       return '<span>' + esc(campo === "meta" ?
         this.formatoMeta(valor, tipo) : this.formato(valor, tipo)) + '</span>';
     },
+    renderEstadoManual: function (o) {
+      var valor = this.numero(o.resultado);
+      if (this.puedeEditar && !o.syncFrom && !o.resultadoCalculado) {
+        var seleccion = valor === 1 ? "1" : valor === 0 ? "0" : "";
+        return '<select class="objetivo-cifra" data-objetivo-celda="' +
+          esc(this.clave(o, 0, 0, 1)) + '" aria-label="Estado de actualización del CDE">' +
+          '<option value=""' + (seleccion === "" ? " selected" : "") +
+          '>Seleccionar</option><option value="1"' +
+          (seleccion === "1" ? " selected" : "") +
+          '>Sí se hizo</option><option value="0"' +
+          (seleccion === "0" ? " selected" : "") + '>No se hizo</option></select>';
+      }
+      return '<span>' + (valor === 1 ? "Sí se hizo" :
+        valor === 0 ? "No se hizo" : "Pendiente de registrar") + '</span>';
+    },
     renderTabla: function (o, t, tabla) {
       var self = this, baseTabla = tabla + 1;
       var headers = t.columnas || [];
@@ -14606,7 +14621,10 @@ window.REGISTRO = {};
         esc(o.id) + ' · ' + esc(grupo.nombre) + '</span><h3>' +
         esc(o.objetivo) + '</h3>';
       if (o.kpi) h += '<p class="mas"><b>KPI:</b> ' + esc(o.kpi) + '</p>';
-      if (o.alcanceRedes) {
+      if (o.estadoManual) {
+        h += '<div class="objetivo-metas objetivo-estado-manual"><label><span>Estado 2026</span>' +
+          this.renderEstadoManual(o) + '</label></div>';
+      } else if (o.alcanceRedes) {
         h += '<div class="objetivo-meta-redes"><span>Meta individual por red</span>' +
           this.renderMeta(o, "meta", o.meta, 0) + '</div>' +
           this.renderRedesResumen(o);
@@ -18769,6 +18787,6 @@ window.REGISTRO = {};
 })();
 
 </script>
-<script src="cockpit.js?v=1798734747"></script>
+<script src="cockpit.js?v=1798735489"></script>
 </body>
 </html>

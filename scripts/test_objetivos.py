@@ -41,6 +41,7 @@ class ObjetivosGuardadosTests(unittest.TestCase):
             "mkt1:0:0:0": 80,
             "vventas:1:0:1": 1250.25,
             "gp1:0:0:1": None,
+            "gp2:0:0:1": 0,
         }
 
         self.assertEqual(_validar_cambios_objetivos(cambios), cambios)
@@ -77,7 +78,10 @@ class ObjetivosGuardadosTests(unittest.TestCase):
                     peticion = Request(
                         base + "/objetivos/guardar",
                         data=json.dumps({
-                            "cambios": {"vventas:1:0:1": 1250.25}
+                            "cambios": {
+                                "vventas:1:0:1": 1250.25,
+                                "gp1:0:0:1": 0,
+                            }
                         }).encode("utf-8"),
                         headers={"Content-Type": "application/json"},
                         method="POST",
@@ -87,7 +91,8 @@ class ObjetivosGuardadosTests(unittest.TestCase):
                     with urlopen(base + "/objetivos", timeout=3) as respuesta:
                         datos = json.load(respuesta)
                     self.assertEqual(
-                        datos["cambios"], {"vventas:1:0:1": 1250.25}
+                        datos["cambios"],
+                        {"vventas:1:0:1": 1250.25, "gp1:0:0:1": 0},
                     )
                     self.assertTrue(ruta.exists())
                 finally:

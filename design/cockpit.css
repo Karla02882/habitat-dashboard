@@ -2036,6 +2036,7 @@ td.st-vf{white-space:normal;min-width:190px}
   color:var(--texto-suave)}
 .objetivo-metas{display:grid;grid-template-columns:repeat(3,minmax(130px,1fr));
   gap:var(--e3);align-items:end;margin:var(--e3) 0 var(--e4)}
+.objetivo-estado-manual{grid-template-columns:minmax(160px,1fr)}
 .objetivo-metas label{display:flex;flex-direction:column;gap:5px;color:var(--texto-suave);
   font-size:var(--t-overline);letter-spacing:var(--tr-overline);text-transform:uppercase}
 .objetivo-metas label > span:last-child,.objetivo-metas label > span + span{color:var(--texto-fuerte)}
