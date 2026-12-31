@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><title>Objetivos de Marketing · 2026</title>
+<head><meta charset="utf-8"><title>Objetivos por área · 2026</title>
 <link rel="stylesheet" href="cockpit.css"></head>
 <body>
 <script>
 window.HOJA = {
   id: "objetivos",
   nombre: "Objetivos",
-  titulo: "Objetivos de Marketing · 2026",
-  pregunta: "¿Qué metas anuales definió Marketing para 2026 y qué resultados registra?",
+  titulo: "Objetivos por área · 2026",
+  pregunta: "¿Qué metas anuales definió cada área para 2026 y qué resultados registra?",
   fuentes: [],
   sinRazonObra: true,
   sinPeriodo: true,
@@ -316,46 +316,644 @@ window.HOJA = {
     }
   ],
 
-  pintar: function () {
-    var self = this;
-    var h = '<div class="d-lienzo"><div class="nota">Metas anuales de Marketing 2026 · ' +
-      'versionadas según la actualización indicada por Marketing. Los cuadros de ' +
-      'seguimiento mensual conservan los resultados registrados en el Excel.</div>';
-    this.objetivos.forEach(function (o) {
-      h += '<div class="tarjeta"><span class="overline">' + esc(o.id) +
-        ' · Marketing</span><h3>' + esc(o.objetivo) + '</h3>' +
-        '<p class="mas"><b>KPI:</b> ' + esc(o.kpi) + '</p>';
-      o.tablas.forEach(function (t) {
-        var numericas = t.columnas.map(function (_, i) {
-          var valores = t.filas.map(function (fila) {
-            return String(fila[i] === null || fila[i] === undefined ? "" : fila[i]);
-          }).filter(function (v) { return v !== "" && v !== "—"; });
-          return valores.length > 0 && valores.every(function (v) {
-            return /^-?\d[\d,]*(\.\d+)?$/.test(v);
-          });
-        });
-        h += '<h4 class="persp">' + esc(t.titulo) + '</h4>' +
-          '<div class="envoltura-tabla"><table class="datos"><thead><tr>';
-        t.columnas.forEach(function (c, i) {
-          h += '<th' + (numericas[i] ? ' class="num"' : '') + '>' + esc(c) + '</th>';
-        });
-        h += '</tr></thead><tbody>';
-        t.filas.forEach(function (fila) {
-          var total = fila[0] === "TOTAL";
-          h += '<tr' + (total ? ' class="total"' : '') + '>';
-          fila.forEach(function (v, i) {
-            h += '<td' + (numericas[i] ? ' class="num"' : '') + '>' +
-              esc(v === null || v === undefined || v === "" ? "—" : v) + '</td>';
-          });
-          h += '</tr>';
-        });
-        h += '</tbody></table></div>';
+  metasMarketing: [
+    {meta: 80, unidad: "percent", modo: "min"},
+    {meta: 80, unidad: "percent", modo: "min"},
+    {meta: 60, unidad: "percent", modo: "min"},
+    {meta: 20, unidad: "percent", modo: "min"},
+    {meta: 50, unidad: "percent", modo: "min"},
+    {meta: 20, unidad: "percent", modo: "min"},
+    {meta: 20, unidad: "percent", modo: "min"},
+    {meta: 2, unidad: "cantidad", modo: "min"},
+    {meta: 50, unidad: "cantidad", modo: "min"},
+    {meta: 6, unidad: "cantidad", modo: "min"},
+    {meta: 60000, unidad: "dinero", modo: "limite"},
+    {meta: 240, unidad: "cantidad", modo: "min"},
+    {meta: 4, unidad: "cantidad", modo: "min"}
+  ],
+  seccionesExtra: [
+    {
+      id: "ventas",
+      nombre: "Ventas",
+      objetivos: [
+        {
+          persistId: "vleads", id: "Ventas · 1",
+          objetivo: "Generar al menos 240 leads tradicionales por asesor hasta finales del 2026.",
+          kpi: "Leads tradicionales por asesor", meta: 240, unidad: "cantidad", modo: "min",
+          resultado: null,
+          tablas: [{
+            titulo: "Leads tradicionales por asesor · seguimiento del Excel",
+            columnas: ["Mes", "Deysi", "Javier", "Kely", "Kevin", "Valeria", "Otros", "Total"],
+            filas: [
+              ["Enero", "0", "0", "0", "2", "0", "1", "3"],
+              ["Febrero", "0", "0", "0", "0", "0", "0", "0"],
+              ["Marzo", "0", "0", "0", "93", "0", "5", "98"],
+              ["Abril", "1", "0", "0", "14", "0", "5", "20"],
+              ["Mayo", "4", "0", "0", "0", "0", "5", "9"],
+              ["Junio", "1", "12", "0", "0", "0", "0", "13"],
+              ["Julio", "2", "10", "25", "0", "0", "0", "37"],
+              ["Agosto", "0", "6", "15", "0", "0", "0", "21"],
+              ["Setiembre", "1", "57", "42", "0", "53", "21", "174"],
+              ["Octubre", "0", "31", "20", "0", "95", "0", "146"],
+              ["Noviembre", "0", "0", "17", "0", "0", "0", "17"],
+              ["Diciembre", "0", "0", "0", "0", "0", "0", "0"],
+              ["TOTAL", "9", "116", "119", "109", "148", "37", "538"]
+            ],
+            formulas: [{col: 7, from: [1, 2, 3, 4, 5, 6], op: "sum"}]
+          }]
+        },
+        {
+          persistId: "vventas", id: "Ventas · 2",
+          objetivo: "Alcanzar más de S/ 16 millones en ventas totales de departamentos y terrenos al 31 de diciembre de 2026.",
+          kpi: "Monto vendido en soles", meta: 16000000, unidad: "dinero", modo: "min",
+          resultado: 0,
+          syncFrom: {tabla: 0, fila: 12, columna: 7},
+          tablas: [{
+            titulo: "Ventas por mes y tipo · seguimiento del Excel",
+            columnas: ["Mes", "Departamentos", "Terrenos", "Deptos. + terrenos", "Cocheras", "Casas", "Oficinas", "Total vendido"],
+            monedas: [1, 2, 3, 4, 5, 6, 7],
+            filas: [
+              ["Enero", "1214000", "161800", "1375800", "45000", "0", "0", "1420800"],
+              ["Febrero", "2247500", "267495", "2514995", "86000", "0", "0", "2600995"],
+              ["Marzo", "949000", "252000", "1201000", "0", "595000", "0", "1796000"],
+              ["Abril", "141000", "29000", "170000", "0", "0", "0", "170000"],
+              ["Mayo", "1061500", "94000", "1155500", "28000", "0", "0", "1183500"],
+              ["Junio", "730000", "278800", "1008800", "40000", "0", "0", "1048800"],
+              ["Julio", "0", "258000", "258000", "0", "0", "0", "258000"],
+              ["Agosto", "260000", "572093", "832093", "0", "0", "0", "832093"],
+              ["Setiembre", "508000", "92000", "600000", "0", "0", "0", "600000"],
+              ["Octubre", "230000", "143000", "373000", "0", "410000", "0", "783000"],
+              ["Noviembre", "350000", "77000", "427000", "0", "0", "0", "427000"],
+              ["Diciembre", "0", "0", "0", "0", "0", "0", "0"],
+              ["TOTAL", "0", "0", "0", "0", "0", "0", "0"]
+            ],
+            formulas: [
+              {col: 3, from: [1, 2], op: "sum"},
+              {col: 7, from: [3, 4, 5, 6], op: "sum"}
+            ]
+          }]
+        },
+        {
+          persistId: "vunidades", id: "Ventas · 2",
+          objetivo: "Lograr al menos 192 unidades vendidas en total durante el 2026.",
+          kpi: "Unidades/ventas cerradas", meta: 192, unidad: "cantidad", modo: "min",
+          resultado: 0,
+          syncFrom: {tabla: 0, fila: 12, columna: 7},
+          tablas: [{
+            titulo: "Ventas cerradas por asesor · seguimiento del Excel",
+            columnas: ["Mes", "Deysi", "Javier", "Kely", "Kevin", "Valeria", "Otros", "Total"],
+            filas: [
+              ["Enero", "0", "0", "0", "1", "0", "10", "11"],
+              ["Febrero", "0", "0", "0", "5", "0", "12", "17"],
+              ["Marzo", "0", "2", "0", "3", "0", "6", "11"],
+              ["Abril", "1", "0", "0", "0", "0", "1", "2"],
+              ["Mayo", "1", "0", "0", "5", "0", "3", "9"],
+              ["Junio", "3", "3", "0", "0", "0", "3", "9"],
+              ["Julio", "0", "0", "1", "0", "0", "3", "4"],
+              ["Agosto", "0", "6", "3", "3", "0", "1", "13"],
+              ["Setiembre", "1", "2", "0", "1", "0", "0", "4"],
+              ["Octubre", "0", "0", "2", "2", "2", "0", "6"],
+              ["Noviembre", "2", "1", "0", "0", "1", "0", "4"],
+              ["Diciembre", "0", "0", "0", "0", "0", "0", "0"],
+              ["TOTAL", "0", "0", "0", "0", "0", "0", "0"]
+            ],
+            formulas: [{col: 7, from: [1, 2, 3, 4, 5, 6], op: "sum"}]
+          }]
+        },
+        {
+          persistId: "vcaptaciones", id: "Ventas · 3",
+          objetivo: "Captar 240 propiedades nuevas para la venta para finales del 2026.",
+          kpi: "Propiedades captadas",
+          meta: 240, unidad: "cantidad", modo: "min", resultado: 0,
+          syncFrom: {tabla: 0, fila: 12, columna: 1},
+          tablas: [{
+            titulo: "Captaciones y movimientos · seguimiento del Excel",
+            columnas: ["Mes", "Captadas", "Vendidas como broker", "Retiradas", "Total movimientos"],
+            filas: [
+              ["Enero", "0", "1", "2", "3"], ["Febrero", "0", "1", "6", "7"],
+              ["Marzo", "1", "1", "2", "4"], ["Abril", "0", "0", "4", "4"],
+              ["Mayo", "3", "0", "0", "3"], ["Junio", "0", "0", "1", "1"],
+              ["Julio", "0", "0", "0", "0"], ["Agosto", "1", "0", "1", "2"],
+              ["Setiembre", "3", "0", "0", "3"], ["Octubre", "0", "0", "0", "0"],
+              ["Noviembre", "0", "1", "0", "1"], ["Diciembre", "0", "0", "0", "0"],
+              ["TOTAL", "0", "0", "0", "0"]
+            ],
+            formulas: [{col: 4, from: [1, 2, 3], op: "sum"}]
+          }]
+        },
+        {
+          persistId: "vconcept", id: "Ventas · 3",
+          objetivo: "Tener al menos 24 unidades vendidas en Habitat Concept para finales del 2026.",
+          kpi: "Unidades vendidas en Habitat Concept",
+          meta: 24, unidad: "cantidad", modo: "min", resultado: null
+        },
+        {
+          persistId: "vcrecimiento", id: "Ventas · 4",
+          objetivo: "Incrementar las ventas de propiedades en un 63% para diciembre de 2026.",
+          kpi: "Crecimiento anual de ventas frente a 2025",
+          meta: 63, unidad: "percent", modo: "min", resultado: 0,
+          syncFrom: {tabla: 0, fila: 12, columna: 4, escala: 100},
+          tablas: [{
+            titulo: "Comparación de ventas 2025 y 2026 · seguimiento del Excel",
+            columnas: ["Mes", "Ventas 2025", "Ventas 2026", "Diferencia", "Crecimiento %"],
+            monedas: [1, 2, 3],
+            porcentajes: [4],
+            filas: [
+              ["Enero", "615684", "1420800", "805116", "1.3075"],
+              ["Febrero", "856870", "2600995", "1744125", "2.0342"],
+              ["Marzo", "175000", "1796000", "1621000", "9.2629"],
+              ["Abril", "283800", "170000", "-113800", "-0.4010"],
+              ["Mayo", "498328", "1183500", "685172", "1.3749"],
+              ["Junio", "1022940", "1048800", "25860", "0.0253"],
+              ["Julio", "354000", "258000", "-96000", "-0.2712"],
+              ["Agosto", "436714", "832093", "395379", "0.9053"],
+              ["Setiembre", "860389", "600000", "-260389", "-0.3026"],
+              ["Octubre", "1456000", "783000", "-673000", "-0.4624"],
+              ["Noviembre", "765854", "427000", "-338854", "-0.4427"],
+              ["Diciembre", "877416", "0", "-877416", "-1"],
+              ["TOTAL", "0", "0", "0", "0"]
+            ],
+            formulas: [
+              {col: 3, from: [1, 2], op: "difference"},
+              {col: 4, from: [3, 1], op: "ratio"}
+            ]
+          }]
+        },
+        {
+          persistId: "vreferidos", id: "Ventas · 5",
+          objetivo: "Al menos 4 ventas deben provenir de referidos hasta finales del 2026.",
+          kpi: "Ventas originadas por referidos", meta: 4, unidad: "cantidad",
+          modo: "min", resultado: null
+        },
+        {
+          persistId: "vfidelizacion", id: "Ventas · 6",
+          objetivo: "Implementar un programa de fidelización de clientes, con el objetivo de aumentar la tasa de retención en un 80%.",
+          kpi: "Tasa de retención", meta: 80, unidad: "percent", modo: "min",
+          resultado: null
+        },
+        {
+          persistId: "vestrategias", id: "Ventas · Excel",
+          objetivo: "Implementar al menos 2 nuevas estrategias de ventas para cada proyecto inmobiliario.",
+          kpi: "Nuevas estrategias por proyecto", meta: 2, unidad: "cantidad",
+          modo: "min", resultado: null
+        }
+      ]
+    },
+    {
+      id: "gestion-proyectos",
+      nombre: "Gestión de proyectos",
+      objetivos: [
+        {persistId:"gp1",id:"Gestión de proyectos · 1",objetivo:"Mantener actualizado el CDE (common data environment), facilitando la colaboración en tiempo real entre los equipos de trabajo.",kpi:"Actualización del CDE",meta:null,resultado:null},
+        {persistId:"gp2",id:"Gestión de proyectos · 2",objetivo:"Implementar al menos 1 propuesta arquitectónica con enfoque ecoeficiente antes de finalizar 2026.",kpi:"Propuestas ecoeficientes implementadas",meta:1,unidad:"cantidad",modo:"min",resultado:null},
+        {persistId:"gp2energia",id:"Gestión de proyectos · 2",objetivo:"Reducir el consumo energético en un 15% mediante una propuesta arquitectónica ecoeficiente.",kpi:"Reducción del consumo energético",meta:15,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"gp3",id:"Gestión de proyectos · 3",objetivo:"Culminar el 90% de los proyectos gestionados durante el año.",kpi:"Proyectos culminados",meta:90,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"gp4",id:"Gestión de proyectos · 4",objetivo:"Disminuir las correcciones necesarias en diseños y trámites en un 20%.",kpi:"Reducción de correcciones",meta:20,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"gp5",id:"Gestión de proyectos · 5",objetivo:"Incrementar la tasa de aprobación de proyectos al 90%.",kpi:"Tasa de aprobación",meta:90,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"gp6",id:"Gestión de proyectos · 6",objetivo:"Reducir el tiempo promedio de respuesta a cambios solicitados en un 15%.",kpi:"Reducción del tiempo de respuesta",meta:15,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"gp7",id:"Gestión de proyectos · 7",objetivo:"Incrementar la tasa de innovación en los proyectos en un 10%.",kpi:"Incremento de innovación",meta:10,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"gp8",id:"Gestión de proyectos · 8",objetivo:"Optimizar costos de todos los proyectos con un 20% de rentabilidad.",kpi:"Rentabilidad por proyecto",meta:20,unidad:"percent",modo:"min",resultado:null}
+      ]
+    },
+    {
+      id: "ejecucion",
+      nombre: "Ejecución de proyectos",
+      objetivos: [
+        {persistId:"ep1",id:"Ejecución · 1",objetivo:"Reducir el costo de construcción por metro cuadrado en un 10%.",kpi:"Reducción del costo por m²",meta:10,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"ep2",id:"Ejecución · 2",objetivo:"Lograr un cumplimiento del cronograma en un 95%.",kpi:"Cumplimiento del cronograma",meta:95,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"ep3",id:"Ejecución · 3",objetivo:"Mejorar la eficiencia en el uso de materiales, personal y maquinaria en un 12%.",kpi:"Mejora de eficiencia de recursos",meta:12,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"ep4",id:"Ejecución · 4",objetivo:"Reducir el número total de reclamos a un máximo de 10.",kpi:"Número de reclamos",meta:10,unidad:"cantidad",modo:"limite",resultado:null},
+        {persistId:"ep5",id:"Ejecución · 5",objetivo:"Mantener el porcentaje de retrabajo por debajo del 5%.",kpi:"Porcentaje de retrabajo",meta:5,unidad:"percent",modo:"limite",resultado:null},
+        {persistId:"ep6",id:"Ejecución · 6",objetivo:"Mantener el cumplimiento del presupuesto en un 95%.",kpi:"Cumplimiento del presupuesto",meta:95,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"ep7",id:"Ejecución · 7",objetivo:"Reducir progresivamente las incidencias hasta alcanzar una disminución total del 50%.",kpi:"Reducción de incidencias",meta:50,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"ep8",id:"Ejecución · 8",objetivo:"Reducir el desperdicio de materiales en un 3%.",kpi:"Reducción del desperdicio",meta:3,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"ep9",id:"Ejecución · 9",objetivo:"Incrementar el rendimiento de maquinaria en un 5%.",kpi:"Incremento del rendimiento",meta:5,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"ep10",id:"Ejecución · 10",objetivo:"Reducir los defectos en la construcción en un 10%.",kpi:"Reducción de defectos",meta:10,unidad:"percent",modo:"min",resultado:null}
+      ]
+    },
+    {
+      id: "logistica",
+      nombre: "Logística",
+      objetivos: [
+        {persistId:"log1",id:"Logística · 1",objetivo:"Mantener una desviación de inventarios menor al 2%.",kpi:"Desviación de inventarios",meta:2,unidad:"percent",modo:"limite",resultado:null},
+        {persistId:"log2",id:"Logística · 2",objetivo:"Establecer alianzas estratégicas con 12 proveedores locales.",kpi:"Proveedores locales",meta:12,unidad:"cantidad",modo:"min",resultado:null},
+        {persistId:"log3",id:"Logística · 3",objetivo:"Capacitar al 100% del equipo de logística en herramientas digitales y mejores prácticas.",kpi:"Equipo capacitado",meta:100,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"log4",id:"Logística · 4",objetivo:"Reducir el tiempo promedio de entrega de materiales en un 20%.",kpi:"Reducción del tiempo de entrega",meta:20,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"log5",id:"Logística · 5",objetivo:"Reducir el costo de transporte por proyecto en un 15%.",kpi:"Reducción del costo de transporte",meta:15,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"log6",id:"Logística · 6",objetivo:"Reducir la tasa de daños o pérdidas de materiales en un 10%.",kpi:"Reducción de daños o pérdidas",meta:10,unidad:"percent",modo:"min",resultado:null}
+      ]
+    },
+    {
+      id: "administracion",
+      nombre: "Administración, Finanzas y Contabilidad",
+      objetivos: [
+        {persistId:"afc1",id:"Administración · 1",objetivo:"Reducir la morosidad de los clientes en un 30%.",kpi:"Reducción de morosidad",meta:30,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"afc2",id:"Administración · 2",objetivo:"Reducir los costos operativos en un 8%.",kpi:"Reducción de costos operativos",meta:8,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"afc3",id:"Administración · 3",objetivo:"Aumentar la productividad del personal administrativo en un 10%.",kpi:"Incremento de productividad",meta:10,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"afc4",id:"Administración · 4",objetivo:"Aumentar la rentabilidad operativa por proyecto en un 10%.",kpi:"Rentabilidad operativa por proyecto",meta:10,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"afc5",id:"Administración · 5",objetivo:"Aumentar la rentabilidad neta por proyecto en un 8%.",kpi:"Rentabilidad neta por proyecto",meta:8,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"afc6",id:"Administración · 6",objetivo:"Incrementar los ingresos de la empresa en un 10%.",kpi:"Incremento de ingresos",meta:10,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"afc7",id:"Administración · 7",objetivo:"Mantener la razón de liquidez corriente en al menos 1.5.",kpi:"Razón de liquidez corriente",meta:1.5,unidad:"decimal",modo:"min",resultado:null},
+        {persistId:"afc8",id:"Administración · 8",objetivo:"Aumentar el retorno sobre el patrimonio (ROE) en un 5%.",kpi:"Incremento del ROE",meta:5,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"afc9",id:"Administración · 9",objetivo:"Aumentar la satisfacción del cliente interno en un 10%.",kpi:"Incremento de satisfacción interna",meta:10,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"afc10",id:"Administración · 10",objetivo:"Concretar un mínimo de 3 créditos hipotecarios: 1 para departamentos y 2 para terrenos.",kpi:"Créditos hipotecarios concretados",meta:3,unidad:"cantidad",modo:"min",resultado:null}
+      ]
+    },
+    {
+      id: "id",
+      nombre: "I+D",
+      objetivos: [
+        {persistId:"id1",id:"I+D · 1",objetivo:"Alcanzar un total de 10 capacitaciones a finales del 2026.",kpi:"Capacitaciones",meta:10,unidad:"cantidad",modo:"min",resultado:null},
+        {persistId:"id1crecimiento",id:"I+D · 1",objetivo:"Incrementar en un 30% el número de capacitaciones.",kpi:"Incremento de capacitaciones",meta:30,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"id2",id:"I+D · 2",objetivo:"Alcanzar un índice de clima laboral del 80%.",kpi:"Índice de clima laboral",meta:80,unidad:"percent",modo:"min",resultado:null},
+        {persistId:"id3",id:"I+D · 3",objetivo:"Aumentar de manera progresiva en un 70% el nivel de adopción digital durante el año.",kpi:"Incremento de adopción digital",meta:70,unidad:"percent",modo:"min",resultado:null}
+      ]
+    }
+  ],
+  areaActiva: "marketing",
+  cambios: {},
+  cambiosPendientes: {},
+  cargando: false,
+  cargado: false,
+  puedeEditar: false,
+  estadoGuardado: "",
+  temporizadorGuardado: null,
+
+  grupos: function () {
+    var marketing = {id: "marketing", nombre: "Marketing", objetivos: this.objetivos};
+    return [marketing].concat(this.seccionesExtra);
+  },
+  clave: function (o, tabla, fila, columna) {
+    return o.persistId + ":" + tabla + ":" + fila + ":" + columna;
+  },
+  numero: function (valor) {
+    if (typeof valor === "number") return Number.isFinite(valor) ? valor : null;
+    var s = String(valor === null || valor === undefined ? "" : valor).trim();
+    if (!s || s === "—") return null;
+    s = s.replace(/,/g, "");
+    if (!/^-?\d+(?:\.\d+)?$/.test(s)) return null;
+    var n = Number(s);
+    return Number.isFinite(n) ? n : null;
+  },
+  formato: function (valor, tipo, escala) {
+    var n = this.numero(valor);
+    if (n === null) return "—";
+    if (tipo === "percent") {
+      return new Intl.NumberFormat("es-PE", {
+        minimumFractionDigits: 2, maximumFractionDigits: 2
+      }).format(n * (escala || 1)) + "%";
+    }
+    if (tipo === "dinero") {
+      return "S/ " + new Intl.NumberFormat("es-PE", {
+        minimumFractionDigits: 2, maximumFractionDigits: 2
+      }).format(n);
+    }
+    return new Intl.NumberFormat("es-PE", {
+      maximumFractionDigits: Number.isInteger(n) ? 0 : 2
+    }).format(n);
+  },
+  buscarObjetivo: function (pid) {
+    var hallado = null;
+    this.grupos().some(function (g) {
+      return g.objetivos.some(function (o) {
+        if (o.persistId === pid) { hallado = o; return true; }
+        return false;
       });
-      h += '</div>';
+    });
+    return hallado;
+  },
+  aplicarCambio: function (clave, valor) {
+    var partes = clave.split(":");
+    if (partes.length !== 4) return;
+    var o = this.buscarObjetivo(partes[0]);
+    if (!o) return;
+    var tabla = Number(partes[1]), fila = Number(partes[2]), columna = Number(partes[3]);
+    if (tabla === 0) {
+      if (fila === 0 && columna === 0) o.meta = valor;
+      if (fila === 0 && columna === 1) o.resultado = valor;
+      return;
+    }
+    var t = (o.tablas || [])[tabla - 1];
+    if (t && t.filas[fila] && columna < t.filas[fila].length)
+      t.filas[fila][columna] = valor;
+  },
+  recalcularTabla: function (t) {
+    var self = this;
+    var filaTotal = t.filas.filter(function (f) {
+      return String(f[0]).toUpperCase() === "TOTAL";
+    })[0];
+    var formulas = t.formulas || [];
+    t.filas.forEach(function (fila) {
+      if (String(fila[0]).toUpperCase() === "TOTAL") return;
+      formulas.forEach(function (f) {
+        var valores = f.from.map(function (i) { return self.numero(fila[i]); });
+        if (valores.some(function (v) { return v === null; })) {
+          fila[f.col] = null;
+          return;
+        }
+        if (f.op === "sum") fila[f.col] = valores.reduce(function (a, b) { return a + b; }, 0);
+        else if (f.op === "difference") fila[f.col] = valores[1] - valores[0];
+        else if (f.op === "ratio") fila[f.col] = valores[1] === 0 ? null : valores[0] / valores[1];
+        else if (f.op === "reduction") fila[f.col] = valores[0] === 0 ? null :
+          (valores[0] - valores[1]) / valores[0];
+      });
+    });
+    if (!filaTotal) return;
+    t.columnas.forEach(function (col, i) {
+      if (i === 0 || (t.porcentajes || []).indexOf(i) >= 0 ||
+          /promedio|%|variaci[oó]n|crecimiento|seguidores/i.test(col)) return;
+      var valores = t.filas.filter(function (f) {
+        return String(f[0]).toUpperCase() !== "TOTAL";
+      }).map(function (f) { return self.numero(f[i]); }).filter(function (v) {
+        return v !== null;
+      });
+      if (valores.length) filaTotal[i] = valores.reduce(function (a, b) { return a + b; }, 0);
+    });
+    formulas.forEach(function (f) {
+      if (f.total === "sumRows") {
+        var partes = t.filas.filter(function (fila) {
+          return String(fila[0]).toUpperCase() !== "TOTAL";
+        }).map(function (fila) { return self.numero(fila[f.col]); }).filter(function (v) {
+          return v !== null;
+        });
+        filaTotal[f.col] = partes.reduce(function (a, b) { return a + b; }, 0);
+        return;
+      }
+      var valores = f.from.map(function (i) { return self.numero(filaTotal[i]); });
+      if (valores.some(function (v) { return v === null; })) {
+        filaTotal[f.col] = null;
+        return;
+      }
+      if (f.op === "sum") filaTotal[f.col] = valores.reduce(function (a, b) { return a + b; }, 0);
+      else if (f.op === "difference") filaTotal[f.col] = valores[1] - valores[0];
+      else if (f.op === "ratio") filaTotal[f.col] = valores[1] === 0 ? null : valores[0] / valores[1];
+      else if (f.op === "reduction") filaTotal[f.col] = valores[0] === 0 ? null :
+        (valores[0] - valores[1]) / valores[0];
+    });
+  },
+  recalcular: function () {
+    var self = this;
+    this.grupos().forEach(function (g) {
+      g.objetivos.forEach(function (o) {
+        (o.tablas || []).forEach(function (t) { self.recalcularTabla(t); });
+        if (o.syncFrom) {
+          var t = (o.tablas || [])[o.syncFrom.tabla];
+          var f = t && t.filas[o.syncFrom.fila];
+          var n = f && self.numero(f[o.syncFrom.columna]);
+          o.resultado = n === null || n === undefined ? null :
+            n * (o.syncFrom.escala || 1);
+        }
+      });
+    });
+  },
+  progreso: function (o) {
+    var meta = this.numero(o.meta), resultado = this.numero(o.resultado);
+    if (meta === null || resultado === null || meta === 0) return null;
+    if (o.modo === "limite") return resultado <= meta ? 100 : meta / resultado * 100;
+    return resultado / meta * 100;
+  },
+  renderGrafico: function (o) {
+    var meta = this.numero(o.meta), resultado = this.numero(o.resultado);
+    var tipo = o.unidad || "cantidad";
+    var escala = Math.max(Math.abs(meta || 0), Math.abs(resultado || 0), 1);
+    var barra = function (valor) {
+      if (valor === null) return 0;
+      return Math.max(0, Math.min(100, Math.abs(valor) / escala * 100));
+    };
+    var datoMeta = meta === null ? "Meta no definida" : this.formato(meta, tipo);
+    var datoResultado = resultado === null ? "Sin dato registrado" :
+      this.formato(resultado, tipo);
+    var metaBarra = meta === null ? "" :
+      '<div class="objetivo-grafico-fondo"><span class="objetivo-grafico-meta" style="width:' +
+      barra(meta) + '%"></span></div>';
+    var resultadoBarra = resultado === null ? "" :
+      '<div class="objetivo-grafico-fondo"><span class="objetivo-grafico-actual" style="width:' +
+      barra(resultado) + '%"></span></div>';
+    return '<figure class="objetivo-grafico" role="img" aria-label="' +
+      esc("Gráfico de barras. Meta: " + datoMeta + ". Resultado: " + datoResultado) +
+      '"><figcaption>Meta vs. resultado</figcaption><div class="objetivo-grafico-leyenda">' +
+      '<span><i class="objetivo-grafico-muestra objetivo-grafico-muestra-meta"></i>Meta</span>' +
+      '<span><i class="objetivo-grafico-muestra objetivo-grafico-muestra-actual"></i>Resultado</span></div>' +
+      '<div class="objetivo-grafico-fila"><span class="objetivo-grafico-etiqueta">Meta</span>' +
+      metaBarra + '<strong>' + esc(datoMeta) + '</strong></div>' +
+      '<div class="objetivo-grafico-fila"><span class="objetivo-grafico-etiqueta">Resultado</span>' +
+      (resultadoBarra || '<span class="objetivo-grafico-sin-dato">Sin dato</span>') +
+      '<strong>' + esc(datoResultado) + '</strong></div></figure>';
+  },
+  renderMeta: function (o, campo, valor, tabla) {
+    var clave = this.clave(o, 0, 0, campo === "meta" ? 0 : 1);
+    var tipo = o.unidad || "cantidad";
+    var display = valor === null || valor === undefined ? "" :
+      ((tipo === "dinero" || tipo === "percent") ?
+        Number(valor).toFixed(2) : String(valor));
+    if (this.puedeEditar && !(o.syncFrom && campo === "resultado")) {
+      return '<input class="objetivo-cifra" type="number" step="any" value="' +
+        esc(display) + '" data-objetivo-celda="' + esc(clave) +
+        '" data-escala="1" aria-label="' + esc(campo === "meta" ? "Editar meta" : "Editar resultado") + '">';
+    }
+    return '<span>' + esc(this.formato(valor, tipo)) + '</span>';
+  },
+  renderTabla: function (o, t, tabla) {
+    var self = this, baseTabla = tabla + 1;
+    var headers = t.columnas || [];
+    var h = '<h4 class="persp">' + esc(t.titulo) +
+      '</h4><div class="envoltura-tabla"><table class="datos"><thead><tr>';
+    headers.forEach(function (c, i) {
+      var esNumerica = (t.monedas || []).indexOf(i) >= 0 ||
+        (t.porcentajes || []).indexOf(i) >= 0 ||
+        t.filas.some(function (fila) { return self.numero(fila[i]) !== null; });
+      h += '<th' + (esNumerica ? ' class="num"' : '') + '>' + esc(c) + '</th>';
+    });
+    h += '</tr></thead><tbody>';
+    t.filas.forEach(function (fila, fi) {
+      var esTotal = String(fila[0]).toUpperCase() === "TOTAL";
+      h += '<tr' + (esTotal ? ' class="total"' : '') + '>';
+      fila.forEach(function (valor, ci) {
+        var n = self.numero(valor);
+        var tipo = ((t.monedas || []).indexOf(ci) >= 0 ||
+          /inversi[oó]n/i.test(t.titulo || "")) ? "dinero" :
+          ((t.porcentajes || []).indexOf(ci) >= 0 ||
+           /%/.test(headers[ci] || "") ? "percent" : "cantidad");
+        var escala = tipo === "percent" ? 100 : 1;
+        var formula = (t.formulas || []).some(function (f) { return f.col === ci; });
+        var editable = n !== null && !esTotal && !formula && self.puedeEditar;
+        var key = self.clave(o, baseTabla, fi, ci);
+        var mostrado = n === null ? (valor === null || valor === undefined || valor === "" ? "—" : valor) :
+          self.formato(n, tipo, escala);
+        h += '<td' + (n !== null ? ' class="num"' : '') + '>';
+        if (editable) {
+          var entrada = (tipo === "dinero" || tipo === "percent") ?
+            (n * escala).toFixed(2) : String(n * escala);
+          h += '<input class="objetivo-cifra" type="number" step="any" value="' +
+            esc(entrada) + '" data-objetivo-celda="' + esc(key) +
+            '" data-escala="' + escala + '" aria-label="Editar ' + esc(headers[ci] || "valor") + '">';
+        } else {
+          h += esc(mostrado);
+        }
+        h += '</td>';
+      });
+      h += '</tr>';
+    });
+    return h + '</tbody></table></div>';
+  },
+  renderObjetivo: function (o, grupo) {
+    var self = this, h = '<div class="tarjeta"><span class="overline">' +
+      esc(o.id) + ' · ' + esc(grupo.nombre) + '</span><h3>' +
+      esc(o.objetivo) + '</h3>';
+    if (o.kpi) h += '<p class="mas"><b>KPI:</b> ' + esc(o.kpi) + '</p>';
+    if (o.unidad) {
+      var avance = this.progreso(o);
+      h += '<div class="objetivo-metas"><label><span>Meta 2026</span>' +
+        this.renderMeta(o, "meta", o.meta, 0) + '</label><label><span>Resultado</span>' +
+        this.renderMeta(o, "resultado", o.resultado, 0) + '</label><div class="objetivo-avance"><span>Avance</span><strong>' +
+        (avance === null ? "—" : esc(this.formato(avance, "percent"))) +
+        '</strong></div></div>';
+    }
+    h += this.renderGrafico(o);
+    (o.tablas || []).forEach(function (t, ti) {
+      h += self.renderTabla(o, t, ti);
     });
     return h + '</div>';
+  },
+  pintar: function () {
+    this.recalcular();
+    var grupos = this.grupos();
+    var activo = grupos.filter(function (g) { return g.id === this.areaActiva; }, this)[0] || grupos[0];
+    this.areaActiva = activo.id;
+    var h = '<div class="d-lienzo"><div class="nota">Objetivos anuales 2026 por área. ' +
+      'Las metas y los resultados se editan en las cifras; los totales y avances se recalculan.</div>' +
+      '<p class="objetivos-area-ayuda">Elige un área para consultar sus objetivos:</p>' +
+      '<nav class="objetivos-areas" aria-label="Áreas de objetivos">';
+    grupos.forEach(function (g) {
+      h += '<button type="button" class="objetivos-area' +
+        (g.id === activo.id ? ' activa' : '') + '" data-area-objetivo="' +
+        esc(g.id) + '" aria-pressed="' + (g.id === activo.id ? "true" : "false") +
+        '">' + esc(g.nombre) + '</button>';
+    });
+    h += '</nav><p class="objetivos-estado" id="objetivos-estado" role="status">' +
+      esc(this.estadoGuardado || (this.cargando ? "Cargando ediciones compartidas…" :
+        (this.cargado ? (this.puedeEditar ? "Ediciones compartidas habilitadas." :
+          "Vista de solo lectura.") : ""))) + '</p>';
+    activo.objetivos.forEach(function (o) { h += this.renderObjetivo(o, activo); }, this);
+    return h + '</div>';
+  },
+  conectar: function () {
+    var self = this;
+    if (!this.cargado && !this.cargando) {
+      this.cargando = true;
+      fetch("/objetivos", {cache: "no-store"}).then(function (r) {
+        if (!r.ok) throw new Error("No se pudieron cargar las ediciones compartidas (" + r.status + ").");
+        return r.json();
+      }).then(function (datos) {
+        if (!datos || !datos.cambios || typeof datos.cambios !== "object")
+          throw new Error("La respuesta de objetivos no tiene el formato esperado.");
+        self.cambios = datos.cambios;
+        Object.keys(self.cambios).forEach(function (clave) {
+          self.aplicarCambio(clave, self.cambios[clave]);
+        });
+        self.puedeEditar = datos.puede_escribir === true;
+        self.cargando = false;
+        self.cargado = true;
+        self.estadoGuardado = self.puedeEditar ? "Ediciones compartidas habilitadas." :
+          "Vista de solo lectura.";
+        self.recalcular();
+        window.pintar();
+      }).catch(function (error) {
+        self.cargando = false;
+        self.cargado = true;
+        self.estadoGuardado = error.message || "No se pudieron cargar las ediciones compartidas.";
+        window.pintar();
+      });
+      return;
+    }
+    document.querySelectorAll("[data-area-objetivo]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        self.areaActiva = b.getAttribute("data-area-objetivo");
+        window.pintar();
+      });
+    });
+    document.querySelectorAll("[data-objetivo-celda]").forEach(function (input) {
+      input.addEventListener("change", function () {
+        var valor = input.value === "" ? null : Number(input.value);
+        if (valor !== null && !Number.isFinite(valor)) {
+          self.estadoGuardado = "El valor ingresado no es válido.";
+          window.pintar();
+          return;
+        }
+        var clave = input.getAttribute("data-objetivo-celda");
+        var escala = Number(input.getAttribute("data-escala") || "1");
+        var guardado = valor === null ? null : valor / escala;
+        self.aplicarCambio(clave, guardado);
+        self.cambios[clave] = guardado;
+        self.cambiosPendientes[clave] = guardado;
+        self.estadoGuardado = "Guardando ediciones compartidas…";
+        self.recalcular();
+        window.pintar();
+        if (self.temporizadorGuardado) clearTimeout(self.temporizadorGuardado);
+        self.temporizadorGuardado = setTimeout(function () { self.guardarCambios(); }, 350);
+      });
+    });
+  },
+  guardarCambios: function () {
+    var self = this;
+    var lote = this.cambiosPendientes;
+    this.cambiosPendientes = {};
+    if (!Object.keys(lote).length) return;
+    fetch("/objetivos/guardar", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({cambios: lote})
+    }).then(function (r) {
+      if (!r.ok) throw new Error("No se pudieron guardar las ediciones (" + r.status + ").");
+      return r.json();
+    }).then(function (respuesta) {
+      if (!respuesta || respuesta.ok !== true)
+        throw new Error("El servidor no confirmó el guardado de las ediciones.");
+      self.estadoGuardado = "Cambios guardados y compartidos.";
+      window.pintar();
+    }).catch(function (error) {
+      Object.keys(lote).forEach(function (clave) {
+        if (!Object.prototype.hasOwnProperty.call(self.cambiosPendientes, clave))
+          self.cambiosPendientes[clave] = lote[clave];
+      });
+      self.estadoGuardado = error.message || "Error al guardar las ediciones compartidas.";
+      window.pintar();
+    });
   }
 };
+window.HOJA.objetivos.forEach(function (o, i) {
+  var m = window.HOJA.metasMarketing[i];
+  o.persistId = "mkt" + (i + 1);
+  o.meta = m.meta;
+  o.unidad = m.unidad;
+  o.modo = m.modo;
+  o.resultado = null;
+});
+window.HOJA.objetivos[1].tablas[1].porcentajes = [4];
+window.HOJA.objetivos[1].tablas[1].formulas = [
+  {col: 4, from: [2, 3], op: "ratio"}
+];
+window.HOJA.objetivos[2].tablas[0].porcentajes = [3];
+window.HOJA.objetivos[2].tablas[0].formulas = [
+  {col: 3, from: [1, 2], op: "reduction"}
+];
+window.HOJA.objetivos[4].tablas[0].porcentajes = [5];
+window.HOJA.objetivos[4].tablas[0].formulas = [
+  {col: 5, from: [4, 1], op: "ratio", total: "sumRows"}
+];
+window.HOJA.objetivos[5].tablas[0].porcentajes = [5];
+window.HOJA.objetivos[5].tablas[0].formulas = [
+  {col: 5, from: [4, 1], op: "ratio", total: "sumRows"}
+];
+window.HOJA.objetivos[10].tablas[0].monedas = [1, 2, 3];
+window.HOJA.objetivos[10].tablas[0].formulas = [
+  {col: 3, from: [1, 2], op: "sum"}
+];
+window.HOJA.objetivos[11].tablas[0].formulas = [
+  {col: 4, from: [1, 2, 3], op: "sum"},
+  {col: 8, from: [5, 6, 7], op: "sum"},
+  {col: 10, from: [9], op: "sum"},
+  {col: 11, from: [4, 8, 10], op: "sum"}
+];
 </script>
 </body>
 </html>

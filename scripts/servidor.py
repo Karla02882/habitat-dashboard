@@ -6,6 +6,7 @@ import gzip
 import hashlib
 import hmac
 import json
+import math
 import os
 import posixpath
 import shutil
@@ -108,6 +109,34 @@ COMENTARIO_MAX = 1000
 
 def RUTA_INFORMES() -> Path:  # noqa: N802
     return RUTA_CLIENTES().parent / "informes_quincenales.json"
+
+
+def RUTA_OBJETIVOS() -> Path:  # noqa: N802
+    return RUTA_CLIENTES().parent / "objetivos_editables.json"
+
+
+ROLES_OBJETIVOS = ("admin", "habitat", "comercial", "ventas")
+OBJETIVOS_MAX_CUERPO = 262_144
+OBJETIVOS_MAX_CAMBIOS = 5000
+_OBJETIVO_CELDA = re.compile(r"[a-z0-9_-]{1,40}:\d{1,2}:\d{1,3}:\d{1,2}")
+_OBJETIVOS_CANDADO = threading.Lock()
+
+
+def _validar_cambios_objetivos(cambios: object) -> dict:
+    if not isinstance(cambios, dict) or len(cambios) > OBJETIVOS_MAX_CAMBIOS:
+        raise ValueError("cambios")
+    limpios = {}
+    for clave, valor in cambios.items():
+        if not isinstance(clave, str) or not _OBJETIVO_CELDA.fullmatch(clave):
+            raise ValueError("celda")
+        if valor is None:
+            limpios[clave] = None
+        elif (isinstance(valor, bool) or not isinstance(valor, (int, float))
+              or not math.isfinite(valor) or abs(valor) > 1_000_000_000_000):
+            raise ValueError("valor")
+        else:
+            limpios[clave] = valor
+    return limpios
 
 
 ROLES_INFORMES = ("admin", "habitat", "comercial")
@@ -889,6 +918,17 @@ class ConClave(SimpleHTTPRequestHandler):
         if ruta == "/actualizar" and self._con_archivo_propio():
             self._json_403("esa acción no está disponible para este acceso")
             return
+        if ruta == "/objetivos/guardar":
+            if self.rol not in ROLES_OBJETIVOS:
+                self.rfile.read(max(0, min(int(self.headers.get("Content-Length") or 0),
+                                           OBJETIVOS_MAX_CUERPO)))
+                self._json_403("esta acción es de las cuentas autorizadas de Habitat")
+                return
+            if not self.cuentas and not ESCUCHA_SOLO_LOCAL:
+                self._json_403("sin cuentas configuradas no se guardan objetivos")
+                return
+            self._guardar_objetivos()
+            return
         if ruta == "/morosos/comentario":
             if self.rol not in ROLES_COMENTAN:
                 self.rfile.read(max(0, min(int(self.headers.get("Content-Length") or 0), 8192)))
@@ -979,6 +1019,18 @@ class ConClave(SimpleHTTPRequestHandler):
             return
         if not self._autorizado():
             self._pedir_clave()
+            return
+        if ruta0 == "/objetivos":
+            if self.rol not in ROLES_OBJETIVOS:
+                self._json_403("esta información es de las cuentas autorizadas de Habitat")
+                return
+            if not self.cuentas and not ESCUCHA_SOLO_LOCAL:
+                self._json_403("sin cuentas configuradas no se entregan objetivos editables")
+                return
+            try:
+                self._responder_objetivos()
+            except (OSError, ValueError, json.JSONDecodeError):
+                self.send_error(500, "no se pudieron leer los cambios de objetivos")
             return
         if self._ruta().rstrip("/") == "/quien":
             from urllib.parse import parse_qs, urlsplit
@@ -1332,6 +1384,65 @@ class ConClave(SimpleHTTPRequestHandler):
             tmp.replace(ruta)
             lista = todos[cid]
         self._json_corto(json.dumps({"id": cid, "comentarios": lista}, ensure_ascii=False))
+
+    def _leer_objetivos(self) -> dict:
+        ruta = RUTA_OBJETIVOS()
+        if not ruta.exists():
+            return {}
+        datos = json.loads(ruta.read_text(encoding="utf-8"))
+        if not isinstance(datos, dict) or not isinstance(datos.get("cambios"), dict):
+            raise ValueError("el archivo de objetivos tiene una estructura inválida")
+        datos["cambios"] = _validar_cambios_objetivos(datos["cambios"])
+        return datos
+
+    def _responder_objetivos(self) -> None:
+        datos = {"cambios": self._leer_objetivos().get("cambios", {}),
+                 "puede_escribir": self.rol in ROLES_OBJETIVOS}
+        crudo = json.dumps(datos, ensure_ascii=False, allow_nan=False).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(crudo)))
+        self.end_headers()
+        self.wfile.write(crudo)
+
+    def _guardar_objetivos(self) -> None:
+        if "application/json" not in self.headers.get("Content-Type", ""):
+            self.send_error(415)
+            return
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > OBJETIVOS_MAX_CUERPO:
+            self.send_error(413)
+            return
+        try:
+            cuerpo = json.loads(self.rfile.read(n).decode("utf-8"))
+            cambios = _validar_cambios_objetivos(cuerpo.get("cambios"))
+        except (ValueError, AttributeError, UnicodeDecodeError):
+            self.send_error(400)
+            return
+        if not cambios:
+            self.send_error(400)
+            return
+        with _OBJETIVOS_CANDADO:
+            try:
+                datos = self._leer_objetivos()
+                todos = dict(datos.get("cambios", {}))
+                todos.update(cambios)
+                guardado = {"cambios": todos,
+                            "autor": self.quien or "local",
+                            "actualizado": reloj.sello("%Y-%m-%d %H:%M")}
+                ruta = RUTA_OBJETIVOS()
+                ruta.parent.mkdir(parents=True, exist_ok=True)
+                temporal = ruta.with_suffix(".tmp")
+                temporal.write_text(json.dumps(
+                    guardado, ensure_ascii=False, allow_nan=False, indent=1
+                ), encoding="utf-8")
+                temporal.replace(ruta)
+            except (OSError, ValueError, json.JSONDecodeError):
+                self.send_error(500, "no se pudieron guardar los cambios de objetivos")
+                return
+        self._json_corto(json.dumps({"ok": True, "guardado": len(cambios)},
+                                    ensure_ascii=False))
 
     def _leer_informes(self) -> dict:
         try:
