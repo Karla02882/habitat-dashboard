@@ -30,6 +30,30 @@ window.HOJA = {
           ["Octubre", "—"], ["Noviembre", "—"], ["Diciembre", "—"],
           ["TOTAL", "—"]
         ]
+      }, {
+        titulo: "Encuesta de posicionamiento de marca · 50 respuestas",
+        columnas: ["Hallazgo", "Respuestas / menciones", "% sobre 50"],
+        porcentajes: [2],
+        soloLectura: true,
+        filas: [
+          ["Reconoce que ha escuchado de Habitat", "20", "0.4"],
+          ["No ha escuchado de Habitat", "30", "0.6"],
+          ["Canal: redes sociales", "16", "0.32"],
+          ["Canal: recomendación", "6", "0.12"],
+          ["Canal: no conoce Habitat", "28", "0.56"],
+          ["Recuerdo espontáneo: Habitat", "5", "0.1"],
+          ["Recuerdo espontáneo: Habitat Inmobiliaria", "1", "0.02"],
+          ["Edad: 26 a 35 años", "14", "0.28"],
+          ["Edad: 36 a 45 años", "13", "0.26"],
+          ["Interés: terreno o lote", "20", "0.4"],
+          ["Motivación: vivienda propia", "27", "0.54"],
+          ["Elección: facilidades de financiamiento", "21", "0.42"],
+          ["Elección: respaldo y seguridad legal", "17", "0.34"],
+          ["Elección: calidad y garantías", "14", "0.28"],
+          ["Confianza: seguridad legal y documentos en regla", "16", "0.32"],
+          ["Confianza: respaldo, garantías y trayectoria", "11", "0.22"]
+        ],
+        nota: "Las edades agrupadas no permiten aislar exactamente al público de 25–44 años. Las preguntas de selección múltiple y las menciones espontáneas no representan personas únicas; la muestra describe a quienes respondieron y no es una inferencia estadística de toda Huancayo."
       }]
     },
     {
@@ -367,7 +391,7 @@ window.HOJA = {
           objetivo: "Alcanzar más de S/ 16 millones en ventas totales de departamentos y terrenos al 31 de diciembre de 2026.",
           kpi: "Monto vendido en soles", meta: 16000000, unidad: "dinero", modo: "min",
           resultado: 0,
-          syncFrom: {tabla: 0, fila: 12, columna: 7},
+          syncFrom: {tabla: 0, fila: 12, columna: 3},
           tablas: [{
             titulo: "Ventas por mes y tipo · seguimiento del Excel",
             columnas: ["Mes", "Departamentos", "Terrenos", "Deptos. + terrenos", "Cocheras", "Casas", "Oficinas", "Total vendido"],
@@ -706,14 +730,643 @@ window.HOJA = {
     });
   },
   progreso: function (o) {
+    if (o.compararMeta === false) return null;
     var meta = this.numero(o.meta), resultado = this.numero(o.resultado);
     if (meta === null || resultado === null || meta === 0) return null;
     if (o.modo === "limite") return resultado <= meta ? 100 : meta / resultado * 100;
     return resultado / meta * 100;
   },
+  serieDesdeTabla: function (o, config) {
+    if (!o) return null;
+    var tabla = (o.tablas || [])[config.tabla || 0];
+    if (!tabla) return null;
+    var filas = tabla.filas.filter(function (fila) {
+      return String(fila[0]).toUpperCase() !== "TOTAL" &&
+        String(fila[0]).toUpperCase() !== "BASE 2025";
+    });
+    var series = (config.series || []).map(function (serie) {
+      return {
+        nombre: serie.nombre,
+        tipo: serie.tipo || "cantidad",
+        escala: serie.escala || 1,
+        valores: filas.map(function (fila) {
+          var texto = String(fila[serie.col] === null || fila[serie.col] === undefined ?
+            "" : fila[serie.col]).trim();
+          if (serie.parse === "prefixNumber") {
+            var prefijo = /^(-?\d+(?:\.\d+)?)/.exec(texto);
+            return prefijo ? Number(prefijo[1]) : null;
+          }
+          return this.numero(texto);
+        }, this)
+      };
+    }, this);
+    if (config.metaMensual !== undefined) {
+      series.push({
+        nombre: config.nombreMeta || "Meta mensual",
+        tipo: config.tipoMeta || (series[0] && series[0].tipo) || "cantidad",
+        escala: config.escalaMeta || 1,
+        valores: filas.map(function () { return config.metaMensual; })
+      });
+    }
+    return {
+      periodos: filas.map(function (fila) { return String(fila[0]); }),
+      series: series,
+      nota: config.nota || ""
+    };
+  },
+  serieDesdeIndicador: function (D, indicador) {
+    var nombres = Array.isArray(indicador) ? indicador : [indicador];
+    var normalizar = function (texto) {
+      return String(texto).toLowerCase().normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+    };
+    var series = D && D.series || {};
+    var claves = Object.keys(series);
+    var clave = claves.filter(function (nombre) {
+      return nombres.some(function (candidato) {
+        return normalizar(nombre) === normalizar(candidato);
+      });
+    })[0];
+    var puntos = clave && series[clave] && series[clave].puntos;
+    if (!puntos || typeof puntos !== "object") return null;
+    var periodos = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+      "Julio", "Agosto", "Setiembre", "Octubre", "Noviembre", "Diciembre"];
+    var valores = periodos.map(function (_, i) {
+      var valor = puntos[i + 1];
+      if (valor === undefined) valor = puntos[String(i + 1)];
+      return this.numero(valor);
+    }, this);
+    return {periodos: periodos, valores: valores};
+  },
+  marketingKpi: function (D, codigo) {
+    var datos = D && D.marketing_kpi && D.marketing_kpi.indicadores;
+    if (!Array.isArray(datos)) return null;
+    return datos.filter(function (fila) {
+      return fila && fila.codigo === codigo;
+    })[0] || null;
+  },
+  serieDesdeMarketingKpi: function (D, codigo) {
+    var fila = this.marketingKpi(D, codigo);
+    if (!fila || !fila.meses || typeof fila.meses !== "object") return null;
+    var periodos = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+      "Julio", "Agosto", "Setiembre", "Octubre", "Noviembre", "Diciembre"];
+    var valores = periodos.map(function (_, i) {
+      var valor = fila.meses[i + 1];
+      if (valor === undefined) valor = fila.meses[String(i + 1)];
+      return this.numero(valor);
+    }, this);
+    return valores.some(function (valor) { return valor !== null; }) ?
+      {periodos: periodos, valores: valores, fila: fila} : null;
+  },
+  serieReclamos: function (D) {
+    var filas = D && D.incidentes;
+    if (!Array.isArray(filas) || !filas.length) return null;
+    var periodos = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+      "Julio", "Agosto", "Setiembre", "Octubre", "Noviembre", "Diciembre"];
+    var valores = periodos.map(function () { return 0; });
+    var fechasValidas = 0;
+    filas.forEach(function (fila) {
+      var fecha = /^(\d{4})-(\d{1,2})/.exec(String(fila.fecha || ""));
+      if (!fecha) return;
+      fechasValidas++;
+      var mes = Number(fecha[2]);
+      if (Number(fecha[1]) === 2026 && mes >= 1 && mes <= 12 &&
+          String(fila.tipo || "").trim().toLowerCase() === "reclamo") {
+        valores[mes - 1]++;
+      }
+    });
+    return fechasValidas ? {periodos: periodos, valores: valores} : null;
+  },
+  datosGraficoMensual: function (o, D) {
+    var config = o.graficoMes || {};
+    if (config.reclamos) {
+      var reclamos = this.serieReclamos(D);
+      if (reclamos) return {
+        periodos: reclamos.periodos,
+        series: [{nombre: "Reclamos registrados en AXION", valores: reclamos.valores}],
+        nota: config.nota || ""
+      };
+    }
+    if (config.tabla !== undefined) {
+      var fuente = o;
+      if (config.fuenteId) {
+        fuente = this.objetivos.filter(function (candidato) {
+          return candidato.id === config.fuenteId;
+        })[0];
+      }
+      var datosTabla = this.serieDesdeTabla(fuente, config);
+      var seriesAxion = (config.axionKpis || []).map(function (kpi) {
+        var serie = this.serieDesdeMarketingKpi(D, kpi.codigo);
+        return serie ? {
+          nombre: kpi.nombre,
+          tipo: kpi.tipo || "cantidad",
+          valores: serie.valores
+        } : null;
+      }, this).filter(function (serie) { return serie !== null; });
+      if (config.preferirAxion && seriesAxion.length) return {
+        periodos: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+          "Julio", "Agosto", "Setiembre", "Octubre", "Noviembre", "Diciembre"],
+        series: seriesAxion,
+        nota: config.nota || ""
+      };
+      if (!datosTabla) return null;
+      datosTabla.series = datosTabla.series.concat(seriesAxion);
+      return datosTabla;
+    }
+    if (config.indicador) {
+      var entrada = this.serieDesdeIndicador(D, config.indicador);
+      if (entrada) {
+        var periodos = entrada.periodos, valoresIndicador = entrada.valores;
+        var titulo = "";
+        var nota = config.nota || "";
+        if (config.snapshot) {
+          var corte = -1;
+          valoresIndicador.forEach(function (valor, i) {
+            if (valor !== null) corte = i;
+          });
+          periodos = corte < 0 ? [] : ["Corte actual"];
+          valoresIndicador = corte < 0 ? [] : [valoresIndicador[corte]];
+          titulo = "Último corte AXION · sin historial mensual";
+          nota = nota + " AXION proporciona un corte actual, no una serie histórica mensual.";
+        }
+        var seriesIndicador = [{
+          nombre: config.nombre || config.indicador,
+          tipo: config.tipo || "cantidad",
+          escala: config.escala || 1,
+          valores: valoresIndicador
+        }];
+        if (config.metaMensual !== undefined) seriesIndicador.push({
+          nombre: config.nombreMeta || "Meta mensual",
+          tipo: config.tipoMeta || config.tipo || "cantidad",
+          valores: valoresIndicador.map(function () { return config.metaMensual; })
+        });
+        return {
+          periodos: periodos,
+          series: seriesIndicador,
+          titulo: titulo,
+          nota: nota
+        };
+      }
+      return {
+        periodos: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+          "Julio", "Agosto", "Setiembre", "Octubre", "Noviembre", "Diciembre"],
+        series: [],
+        nota: config.nota || "El cockpit aún no proporciona esta serie mensual."
+      };
+    }
+    if (config.formula === "referidos") {
+      var referidos = this.serieDesdeIndicador(D, "% ventas por referidos");
+      var ventas = this.serieDesdeIndicador(D, "N° de unidades vendidas");
+      if (referidos && ventas) return {
+        periodos: referidos.periodos,
+        series: [{
+          nombre: "Ventas registradas por referido",
+          tipo: "cantidad",
+          valores: referidos.valores.map(function (pct, i) {
+            var cantidad = ventas.valores[i];
+            return pct === null || cantidad === null ? null :
+              Math.round(pct * cantidad / 100);
+          })
+        }],
+        nota: "Estimación derivada del porcentaje mensual registrado por AXION; el cockpit advierte que faltan orígenes en algunas ventas."
+      };
+    }
+    return null;
+  },
+  configurarGraficosMensuales: function () {
+    var vincular = function (pid, config) {
+      var o = this.buscarObjetivo(pid);
+      if (o) o.graficoMes = config;
+    }.bind(this);
+    vincular("mkt1", {
+      fuenteId: "OBJ 4", tabla: 0,
+      series: [
+        {nombre: "Facebook · alcance (proxy)", col: 1},
+        {nombre: "Instagram · alcance (proxy)", col: 4},
+        {nombre: "TikTok · alcance (proxy)", col: 7}
+      ],
+      nota: "Alcance total por red como referencia de visibilidad; no identifica público de 25–44 años ni mide recordación de marca."
+    });
+    vincular("mkt2", {
+      tabla: 1, series: [{nombre: "Recompra / clientes distintos", col: 4, tipo: "percent", escala: 100}],
+      nota: "Recompra mensual como proxy; no equivale por sí sola a una medición completa de retención."
+    });
+    vincular("mkt3", {
+      tabla: 0, series: [
+        {nombre: "Campañas 2025", col: 1},
+        {nombre: "Campañas 2026", col: 2}
+      ],
+      axionKpis: [{codigo: "I3", nombre: "AXION · campañas", tipo: "cantidad"}],
+      nota: "AXION I3 muestra campañas registradas por mes. La reducción del Excel compara totales anuales y no está normalizada por proyecto."
+    });
+    vincular("mkt4", {
+      tabla: 0, series: [
+        {nombre: "Facebook · alcance", col: 1},
+        {nombre: "Instagram · alcance", col: 4},
+        {nombre: "TikTok · alcance", col: 7}
+      ],
+      axionKpis: [{codigo: "I6", nombre: "AXION · alcance total", tipo: "cantidad"}],
+      nota: "Volumen mensual de alcance; la tabla no proporciona una base homogénea para evaluar el crecimiento porcentual."
+    });
+    ["mkt5", "mkt6", "mkt7"].forEach(function (pid, ix) {
+      vincular(pid, {
+        tabla: 0, series: [{nombre: "Seguidores", col: 1}],
+        nota: "Conteo mensual reportado; el último mes vacío se conserva sin dato."
+      });
+    });
+    vincular("mkt8", {
+      tabla: 0, series: [{nombre: "Influencers identificados", col: 1, parse: "prefixNumber"}],
+      nota: "Solo se grafica lo que figura en la tabla de seguimiento."
+    });
+    vincular("mkt9", {
+      tabla: 0, series: [{nombre: "Prospectos", col: 1}],
+      nota: "Prospectos de los eventos registrados (abril y julio)."
+    });
+    vincular("mkt10", {
+      tabla: 0, series: [{nombre: "Activaciones registradas", col: 1}],
+      nota: "La tabla contiene meses con cero explícito y otros sin registro; los espacios vacíos no se interpretan como cero."
+    });
+    vincular("mkt11", {
+      tabla: 0, preferirAxion: true,
+      axionKpis: [{codigo: "I4", nombre: "AXION · inversión publicitaria", tipo: "dinero"}],
+      series: [
+        {nombre: "Tradicional", col: 1, tipo: "dinero"},
+        {nombre: "Digital", col: 2, tipo: "dinero"}
+      ],
+      nota: "AXION I4 muestra inversión publicitaria; el detalle digital/tradicional del Excel se conserva como referencia."
+    });
+    vincular("mkt12", {
+      tabla: 0, preferirAxion: true,
+      axionKpis: [
+        {codigo: "I8", nombre: "AXION · Facebook"},
+        {codigo: "I9", nombre: "AXION · Instagram"},
+        {codigo: "I10", nombre: "AXION · TikTok"}
+      ],
+      series: [
+        {nombre: "Facebook", col: 4},
+        {nombre: "Instagram", col: 8},
+        {nombre: "TikTok", col: 10}
+      ],
+      nota: "AXION I8-I10 muestra publicaciones mensuales por red; el desglose de la meta anual original (240 frente a 120 por cada una de tres redes) no coincide."
+    });
+    vincular("mkt13", {
+      tabla: 0, series: [
+        {nombre: "Meta trimestral", col: 1},
+        {nombre: "Campañas registradas", col: 2}
+      ],
+      nota: "Seguimiento por trimestre; no hay campañas registradas en la tabla actual."
+    });
+    vincular("vleads", {
+      tabla: 0, series: [
+        {nombre: "Deysi", col: 1}, {nombre: "Javier", col: 2},
+        {nombre: "Kely", col: 3}, {nombre: "Kevin", col: 4},
+        {nombre: "Valeria", col: 5}
+      ],
+      metaMensual: 20,
+      nota: "Meta de 240 leads distribuida como ritmo de 20 al mes por asesor; se excluye “Otros” de los resultados por asesor."
+    });
+    vincular("vventas", {
+      tabla: 0, series: [{nombre: "Departamentos + terrenos", col: 3, tipo: "dinero"}],
+      metaMensual: 16000000 / 12,
+      nota: "Ventas mensuales solo de departamentos y terrenos, como indica el objetivo; la línea de meta es el ritmo mensual equivalente."
+    });
+    vincular("vunidades", {
+      indicador: "N° de unidades vendidas",
+      nombre: "Unidades vendidas según AXION",
+      metaMensual: 16,
+      nota: "La serie mensual de AXION es la fuente principal; el Excel queda como respaldo si la serie no está disponible. La meta se distribuye al ritmo equivalente a 192 unidades."
+    });
+    vincular("vcaptaciones", {
+      tabla: 0, series: [{nombre: "Propiedades captadas", col: 1}],
+      metaMensual: 20,
+      nota: "Meta de 240 distribuida como ritmo mensual equivalente."
+    });
+    vincular("vcrecimiento", {
+      tabla: 0, series: [
+        {nombre: "Ventas 2025", col: 1, tipo: "dinero"},
+        {nombre: "Ventas 2026", col: 2, tipo: "dinero"}
+      ],
+      nota: "Comparación mensual del Excel. Diciembre 2026 figura como cero; confirmar si es dato real o mes aún no reportado."
+    });
+    vincular("afc6", {
+      fuenteId: "Ventas · 4", tabla: 0,
+      series: [
+        {nombre: "Ventas 2025", col: 1, tipo: "dinero"},
+        {nombre: "Ventas 2026", col: 2, tipo: "dinero"}
+      ],
+      nota: "Proxy basado en ventas de propiedades del Excel; no representa todos los ingresos contables de la empresa."
+    });
+    vincular("gp3", {
+      indicador: ["Avance promedio de obra", "Avance físico promedio de obras"],
+      nombre: "Avance físico promedio de obras (referencia)",
+      tipo: "percent",
+      snapshot: true,
+      nota: "Referencia mensual de avance físico; no equivale al porcentaje de proyectos culminados."
+    });
+    vincular("vreferidos", {
+      formula: "referidos",
+      nota: "Estimación derivada del porcentaje mensual registrado por AXION; el cockpit advierte que faltan orígenes en algunas ventas."
+    });
+    vincular("vfidelizacion", {
+      fuenteId: "OBJ 2", tabla: 1,
+      series: [{nombre: "Recompra / clientes distintos", col: 4, tipo: "percent", escala: 100}],
+      nota: "Proxy de recompra de Marketing; no es una medición completa de retención."
+    });
+    vincular("log2", {
+      indicador: ["N° de proveedores nuevos", "Proveedores nuevos"],
+      nombre: "Proveedores registrados en AXION",
+      nota: "Referencia del cockpit; no confirma que sean locales ni que exista una alianza estratégica."
+    });
+    vincular("afc1", {
+      indicador: ["Morosidad de la cartera", "Morosidad de cartera",
+        "% de morosidad", "Porcentaje de morosidad"],
+      nombre: "Morosidad de cartera",
+      tipo: "percent",
+      escala: 1,
+      snapshot: true,
+      nota: "Porcentaje del corte actual. AXION no conserva aquí una base histórica para calcular la reducción anual."
+    });
+    vincular("afc10", {
+      indicador: ["N° de créditos hipotecarios", "Créditos hipotecarios"],
+      nombre: "Ventas con modalidad hipotecaria (referencia)",
+      nota: "El indicador del cockpit no identifica si el crédito se concretó mediante convenio ni el tipo de proyecto."
+    });
+    vincular("ep1", {
+      indicador: ["Costo por m² ejecutado", "Costo por m2 ejecutado"],
+      nombre: "Gasto atribuido / área total (referencia AXION)",
+      tipo: "dinero",
+      snapshot: true,
+      nota: "Serie parcial de movimientos y áreas. AXION advierte que no es el costo real de construir un m² y no existe base histórica suficiente para calcular la reducción anual."
+    });
+    vincular("ep4", {
+      reclamos: true,
+      nota: "Conteo por fecha de registro y tipo “Reclamo” en AXION; no se confunde con consultas o incidencias de obra."
+    });
+  },
+  actualizarResultados: function (D) {
+    var self = this;
+    this.recalcular();
+    this.objetivos.forEach(function (o, i) {
+      if (i === 0) {
+        var encuesta = o.tablas[1] && o.tablas[1].filas;
+        var si = self.numero(encuesta && encuesta[0] && encuesta[0][1]);
+        var no = self.numero(encuesta && encuesta[1] && encuesta[1][1]);
+        var respuestas = si === null || no === null ? 0 : si + no;
+        o.resultado = respuestas ? si / respuestas * 100 : null;
+        o.resultadoCalculado = true;
+        o.compararMeta = false;
+        o.resultadoEtiqueta = "Reconocimiento en encuesta";
+        o.notaDato = "Encuesta de posicionamiento: " + si + " de " +
+          respuestas + " respuestas (" + self.formato(o.resultado, "percent") +
+          ") reconocen la marca. Mide reconocimiento en una muestra de 50, no crecimiento porcentual de visibilidad; por eso no se calcula avance contra la meta del 80%.";
+      } else if (i === 1) {
+        var tasa = o.tablas[1].filas.filter(function (f) {
+          return String(f[0]).toUpperCase() === "TOTAL";
+        })[0];
+        var distintas = self.numero(tasa && tasa[3]);
+        var recompra = self.numero(tasa && tasa[2]);
+        o.resultado = distintas ? recompra / distintas * 100 : null;
+        o.resultadoCalculado = true;
+        o.compararMeta = false;
+        o.resultadoEtiqueta = "Recompra (proxy)";
+      } else if (i === 2) {
+        var campanas = o.tablas[0].filas.filter(function (f) {
+          return String(f[0]).toUpperCase() === "TOTAL";
+        })[0];
+        var anterior = self.numero(campanas && campanas[1]);
+        var actual = self.numero(campanas && campanas[2]);
+        var campanasAxion = self.marketingKpi(D, "I3");
+        var totalAxion = self.numero(campanasAxion && campanasAxion.valor);
+        o.resultado = anterior ? (anterior - actual) / anterior * 100 : null;
+        o.resultadoCalculado = true;
+        o.compararMeta = false;
+        o.resultadoEtiqueta = "Reducción total registrada";
+        if (totalAxion !== null) o.notaDato =
+          "AXION I3 registra " + self.formato(totalAxion, "cantidad") +
+          " campañas en los meses cargados. La reducción porcentual se conserva del Excel y no está normalizada por proyecto.";
+      } else if (i === 3) {
+        var alcanceAxion = self.marketingKpi(D, "I6");
+        var totalAlcance = self.numero(alcanceAxion && alcanceAxion.valor);
+        if (totalAlcance !== null) o.notaDato =
+          "AXION I6 registra un alcance total de " +
+          self.formato(totalAlcance, "cantidad") +
+          " en los meses cargados; no identifica audiencia de 25–44 años ni es una medición de recordación.";
+      } else if (i >= 4 && i <= 6) {
+        var seguidores = o.tablas[0].filas.filter(function (f) {
+          return String(f[0]).toUpperCase() !== "TOTAL" &&
+            self.numero(f[1]) !== null;
+        });
+        var inicial = self.numero(seguidores[0] && seguidores[0][1]);
+        var ultimo = self.numero(seguidores[seguidores.length - 1] &&
+          seguidores[seguidores.length - 1][1]);
+        o.resultado = inicial ? (ultimo - inicial) / inicial * 100 : null;
+        o.resultadoCalculado = true;
+        o.notaDato = "Variación desde el primer mes con cifra hasta el último mes registrado; no hay una base de cierre de 2025 en esta tabla.";
+      } else if (i === 7 || i === 8) {
+        var filaTotal = o.tablas[0].filas.filter(function (f) {
+          return String(f[0]).toUpperCase() === "TOTAL";
+        })[0];
+        o.resultado = self.numero(filaTotal && filaTotal[1]);
+        o.resultadoCalculado = true;
+      } else if (i === 10) {
+        var inversion = o.tablas[0].filas.filter(function (f) {
+          return String(f[0]).toUpperCase() === "TOTAL";
+        })[0];
+        o.resultado = self.numero(inversion && inversion[3]);
+        o.resultadoCalculado = true;
+        var inversionAxion = self.marketingKpi(D, "I4");
+        var totalInversionAxion = self.numero(inversionAxion && inversionAxion.valor);
+        var serieInversionAxion = self.serieDesdeMarketingKpi(D, "I4");
+        if (totalInversionAxion !== null && serieInversionAxion) {
+          var inversionCompleta = serieInversionAxion.valores.every(function (v) {
+            return v !== null;
+          });
+          var inversionExcel = o.resultado;
+          o.resultado = totalInversionAxion;
+          o.compararMeta = inversionCompleta;
+          o.resultadoEtiqueta = inversionCompleta ?
+            "Inversión AXION" : "Inversión AXION (parcial)";
+          o.notaDato = "AXION I4: " +
+            serieInversionAxion.valores.filter(function (v) {
+              return v !== null;
+            }).length + "/12 meses cargados." +
+            (inversionExcel === null ? "" : " Referencia Excel: " +
+              self.formato(inversionExcel, "dinero") + ".") +
+            (inversionCompleta ? "" :
+              " No se compara con el límite anual mientras falten meses.");
+        }
+      } else if (i === 11) {
+        var publicaciones = o.tablas[0].filas.filter(function (f) {
+          return String(f[0]).toUpperCase() === "TOTAL";
+        })[0];
+        o.resultado = self.numero(publicaciones && publicaciones[11]);
+        o.resultadoCalculado = true;
+        o.compararMeta = false;
+        o.resultadoEtiqueta = "Publicaciones registradas";
+        var codigosPublicaciones = ["I8", "I9", "I10"];
+        var publicacionesAxion = codigosPublicaciones.map(function (codigo) {
+          var fila = self.marketingKpi(D, codigo);
+          var serie = self.serieDesdeMarketingKpi(D, codigo);
+          var valor = self.numero(fila && fila.valor);
+          return valor === null || !serie ? null :
+            {codigo: codigo, valor: valor, serie: serie};
+        }).filter(function (fila) { return fila !== null; });
+        if (publicacionesAxion.length) {
+          var publicacionesExcel = o.resultado;
+          o.resultado = publicacionesAxion.reduce(function (total, fila) {
+            return total + fila.valor;
+          }, 0);
+          o.resultadoCalculado = true;
+          o.compararMeta = false;
+          o.resultadoEtiqueta = "Publicaciones AXION";
+          var coberturaPublicaciones = publicacionesAxion.map(function (fila) {
+            return fila.codigo + " " + fila.serie.valores.filter(function (v) {
+              return v !== null;
+            }).length + "/12";
+          });
+          o.notaDato = "AXION por red: " + coberturaPublicaciones.join(", ") +
+            " meses. Referencia Excel: " +
+            self.formato(publicacionesExcel, "cantidad") +
+            ". No se compara con la meta porque la desagregación anual original no coincide.";
+        }
+      } else if (i === 9) {
+        var activaciones = o.tablas[0].filas.filter(function (f) {
+          return String(f[0]).toUpperCase() !== "TOTAL";
+        });
+        var ciudades = {};
+        activaciones.forEach(function (f) {
+          var ciudad = String(f[2] || "").trim();
+          if (ciudad && ciudad !== "—") ciudades[ciudad.toLowerCase()] = true;
+        });
+        o.resultado = Object.keys(ciudades).length;
+        o.resultadoCalculado = true;
+        o.compararMeta = false;
+        o.resultadoEtiqueta = "Ciudades documentadas";
+        o.notaDato = "Conteo de ciudades escritas en el seguimiento; los espacios sin registro no se interpretan como actividad cero.";
+      }
+    });
+    this.seccionesExtra.forEach(function (area) {
+      area.objetivos.forEach(function (o) {
+        if (o.persistId === "ep4") {
+          var reclamos = self.serieReclamos(D);
+          o.resultado = reclamos ?
+            reclamos.valores.reduce(function (a, b) { return a + b; }, 0) : null;
+          o.resultadoCalculado = true;
+          o.notaDato = reclamos ?
+            "Reclamos registrados durante 2026, agrupados por fecha de registro AXION; no incluye otros tipos de incidencia." :
+            "AXION no proporciona registros con fecha utilizable; se muestra sin dato, no como cero.";
+        }
+        if (o.persistId === "vleads") {
+          var total = 0, asesores = 0;
+          [1, 2, 3, 4, 5].forEach(function (col) {
+            var fila = o.tablas[0].filas.filter(function (f) {
+              return String(f[0]).toUpperCase() === "TOTAL";
+            })[0];
+            var n = self.numero(fila && fila[col]);
+            if (n !== null) { total += n; asesores++; }
+          });
+          o.resultado = asesores ? total / asesores : null;
+          o.resultadoCalculado = true;
+          o.notaDato = "Promedio entre los cinco asesores identificados en el Excel; se excluye “Otros” porque no se puede atribuir a un asesor.";
+        }
+        if (o.persistId === "vreferidos") {
+          var chart = self.datosGraficoMensual(o, D);
+          var vals = chart && chart.series[0] ? chart.series[0].valores : [];
+          var conDato = vals.filter(function (v) { return v !== null; });
+          o.resultado = conDato.length ? conDato.reduce(function (a, b) { return a + b; }, 0) : null;
+          o.resultadoCalculado = true;
+        }
+        if (o.persistId === "vunidades") {
+          var unidades = self.serieDesdeIndicador(D, "N° de unidades vendidas");
+          var valoresUnidades = unidades ? unidades.valores.filter(function (v) {
+            return v !== null;
+          }) : [];
+          if (valoresUnidades.length) {
+            o.resultado = valoresUnidades.reduce(function (a, b) { return a + b; }, 0);
+            o.resultadoCalculado = true;
+            o.notaDato = "Conteo mensual de ventas cerradas desde AXION; el detalle del Excel se conserva como respaldo.";
+          } else {
+            o.notaDato = "Respaldo del Excel: son ventas cerradas contabilizadas como unidades; confirmar cuando una venta incluya más de una unidad.";
+          }
+        }
+        if (o.persistId === "vfidelizacion") {
+          o.resultado = self.objetivos[1].resultado;
+          o.resultadoCalculado = true;
+          o.notaDato = "Proxy: recompra de clientes sobre clientes distintos, con la serie mensual del seguimiento de Marketing.";
+        }
+        if (o.persistId === "afc10") {
+          var hipotecas = self.serieDesdeIndicador(D, "N° de créditos hipotecarios");
+          var valoresHipoteca = hipotecas ? hipotecas.valores.filter(function (v) {
+            return v !== null;
+          }) : [];
+          o.resultado = valoresHipoteca.length ?
+            valoresHipoteca.reduce(function (a, b) { return a + b; }, 0) : null;
+          o.resultadoCalculado = true;
+          o.notaDato = "Referencia del cockpit: el indicador cuenta ventas con modalidad hipotecaria, pero no identifica convenios ni separa departamentos de terrenos.";
+          o.compararMeta = false;
+          o.resultadoEtiqueta = "Ventas con modalidad hipotecaria";
+        }
+        if (o.persistId === "afc6") {
+          var crecimientoVentas = self.buscarObjetivo("vcrecimiento");
+          o.resultado = crecimientoVentas ? crecimientoVentas.resultado : null;
+          o.resultadoCalculado = true;
+          o.notaDato = "Proxy: crecimiento de ventas inmobiliarias del Excel frente a 2025; no sustituye los ingresos contables totales.";
+          o.compararMeta = false;
+          o.resultadoEtiqueta = "Crecimiento de ventas (proxy)";
+        }
+        if (o.persistId === "log2") {
+          var proveedores = self.serieDesdeIndicador(D, "N° de proveedores nuevos");
+          var altas = proveedores ? proveedores.valores.filter(function (v) {
+            return v !== null;
+          }) : [];
+          o.resultado = altas.length ? altas.reduce(function (a, b) {
+            return a + b;
+          }, 0) : null;
+          o.resultadoCalculado = true;
+          o.compararMeta = false;
+          o.resultadoEtiqueta = "Altas registradas en AXION";
+          o.notaDato = "Referencia del cockpit: proveedores registrados en AXION. No confirma que sean locales ni que exista una alianza estratégica.";
+        }
+        if (o.persistId === "gp3") {
+          var avance = self.serieDesdeIndicador(D, "Avance promedio de obra");
+          var avances = avance ? avance.valores.filter(function (v) {
+            return v !== null;
+          }) : [];
+          o.resultado = avances.length ? avances[avances.length - 1] : null;
+          o.resultadoCalculado = true;
+          o.compararMeta = false;
+          o.resultadoEtiqueta = "Avance promedio AXION";
+          o.notaDato = "Referencia: avance físico promedio de las obras en ejecución, actualizado manualmente en AXION; no equivale al porcentaje de proyectos culminados.";
+        }
+        if (o.persistId === "afc1") {
+          var serieMora = self.serieDesdeIndicador(D, "Morosidad de la cartera");
+          var moraDatos = serieMora ? serieMora.valores.filter(function (v) {
+            return v !== null;
+          }) : [];
+          if (moraDatos.length) {
+            o.resultado = moraDatos[moraDatos.length - 1];
+            o.resultadoCalculado = true;
+            o.compararMeta = false;
+            o.resultadoEtiqueta = "Morosidad actual en AXION";
+            o.notaDato = "AXION entrega la morosidad del corte actual, no una serie histórica comparable; se muestra la cifra actual, no una reducción inventada.";
+          }
+        }
+      });
+    });
+  },
   renderGrafico: function (o) {
     var meta = this.numero(o.meta), resultado = this.numero(o.resultado);
     var tipo = o.unidad || "cantidad";
+    if (o.compararMeta === false) {
+      var referencia = resultado === null ? "Sin dato registrado" :
+        this.formato(resultado, tipo);
+      return '<figure class="objetivo-grafico" role="img" aria-label="' +
+        esc((o.resultadoEtiqueta || "Dato de referencia") + ": " + referencia) +
+        '"><figcaption>Dato de referencia · no comparable directamente con la meta</figcaption>' +
+        '<div class="objetivo-grafico-fila"><span class="objetivo-grafico-etiqueta">' +
+        esc(o.resultadoEtiqueta || "Referencia") + '</span><strong>' +
+        esc(referencia) + '</strong></div></figure>';
+    }
     var escala = Math.max(Math.abs(meta || 0), Math.abs(resultado || 0), 1);
     var barra = function (valor) {
       if (valor === null) return 0;
@@ -739,13 +1392,79 @@ window.HOJA = {
       (resultadoBarra || '<span class="objetivo-grafico-sin-dato">Sin dato</span>') +
       '<strong>' + esc(datoResultado) + '</strong></div></figure>';
   },
+  renderGraficoMensual: function (o, D) {
+    var datos = this.datosGraficoMensual(o, D);
+    if (!datos) {
+      datos = {
+        periodos: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+          "Julio", "Agosto", "Setiembre", "Octubre", "Noviembre", "Diciembre"],
+        series: [],
+        nota: "No hay una serie mensual comparable para este objetivo en las fuentes disponibles del cockpit."
+      };
+    }
+    var periodos = datos.periodos || [], series = datos.series || [];
+    var todos = [];
+    series.forEach(function (serie) {
+      (serie.valores || []).forEach(function (valor) {
+        if (valor !== null && valor !== undefined && Number.isFinite(Number(valor)))
+          todos.push(Number(valor));
+      });
+    });
+    var minimo = todos.length ? Math.min.apply(Math, todos) : 0;
+    var maximo = todos.length ? Math.max.apply(Math, todos) : 0;
+    var positivo = Math.max(0, maximo), negativo = Math.max(0, -minimo);
+    var rango = Math.max(positivo + negativo, 1);
+    var inferior = negativo / rango * 100;
+    var html = '<figure class="objetivo-grafico-mensual"><figcaption>' +
+      esc(datos.titulo || "Evolución mensual") + '</figcaption>';
+    if (series.length) {
+      html += '<div class="objetivo-grafico-leyenda">';
+      series.forEach(function (serie, i) {
+        html += '<span><i class="objetivo-grafico-muestra objetivo-grafico-muestra-' +
+          (i % 6) + '"></i>' + esc(serie.nombre) + '</span>';
+      });
+      html += '</div>';
+    }
+    html += '<div class="objetivo-meses-scroll"><div class="objetivo-meses">';
+    periodos.forEach(function (periodo, pi) {
+      var barras = "";
+      series.forEach(function (serie, si) {
+        var valor = serie.valores[pi];
+        if (valor === null || valor === undefined || !Number.isFinite(Number(valor))) return;
+        valor = Number(valor);
+        var altura = valor === 0 ? 2 : Math.max(2, Math.abs(valor) / rango * 100);
+        var posicion = valor < 0 ?
+          'top:' + (positivo / rango * 100) + '%;height:' + altura + '%' :
+          'height:' + altura + '%;bottom:' + inferior + '%';
+        var valorFormato = this.formato(valor * (serie.escala || 1), serie.tipo || "cantidad");
+        if (serie.tipo === "percent")
+          valorFormato = this.formato(valor, "percent", serie.escala || 1);
+        var anchoBarra = 100 / Math.max(series.length, 1);
+        posicion += ';left:' + (si * anchoBarra + anchoBarra * 0.15) +
+          '%;width:' + (anchoBarra * 0.7) + '%';
+        barras += '<i class="objetivo-barra-mensual objetivo-barra-mensual-' +
+          (si % 6) + '" style="' + posicion + '" title="' +
+          esc(serie.nombre + " · " + periodo + ": " + valorFormato) + '"></i>';
+      }, this);
+      var etiqueta = String(periodo);
+      var corta = etiqueta.length > 7 ? etiqueta.slice(0, 3) : etiqueta;
+      html += '<div class="objetivo-mes"><div class="objetivo-barras-mes">' +
+        barras + '</div><span title="' + esc(etiqueta) + '">' + esc(corta) +
+        '</span></div>';
+    }, this);
+    html += '</div></div>';
+    if (!todos.length) html += '<p class="objetivo-grafico-sin-dato">Sin datos mensuales registrados.</p>';
+    if (datos.nota) html += '<p class="objetivo-nota-dato">' + esc(datos.nota) + '</p>';
+    return html + '</figure>';
+  },
   renderMeta: function (o, campo, valor, tabla) {
     var clave = this.clave(o, 0, 0, campo === "meta" ? 0 : 1);
     var tipo = o.unidad || "cantidad";
     var display = valor === null || valor === undefined ? "" :
       ((tipo === "dinero" || tipo === "percent") ?
         Number(valor).toFixed(2) : String(valor));
-    if (this.puedeEditar && !(o.syncFrom && campo === "resultado")) {
+    if (this.puedeEditar && !(campo === "resultado" &&
+        (o.syncFrom || o.resultadoCalculado))) {
       return '<input class="objetivo-cifra" type="number" step="any" value="' +
         esc(display) + '" data-objetivo-celda="' + esc(clave) +
         '" data-escala="1" aria-label="' + esc(campo === "meta" ? "Editar meta" : "Editar resultado") + '">';
@@ -775,7 +1494,8 @@ window.HOJA = {
            /%/.test(headers[ci] || "") ? "percent" : "cantidad");
         var escala = tipo === "percent" ? 100 : 1;
         var formula = (t.formulas || []).some(function (f) { return f.col === ci; });
-        var editable = n !== null && !esTotal && !formula && self.puedeEditar;
+        var editable = n !== null && !esTotal && !formula && self.puedeEditar &&
+          !t.soloLectura;
         var key = self.clave(o, baseTabla, fi, ci);
         var mostrado = n === null ? (valor === null || valor === undefined || valor === "" ? "—" : valor) :
           self.formato(n, tipo, escala);
@@ -793,7 +1513,9 @@ window.HOJA = {
       });
       h += '</tr>';
     });
-    return h + '</tbody></table></div>';
+    h += '</tbody></table></div>';
+    if (t.nota) h += '<p class="objetivo-nota-dato">' + esc(t.nota) + '</p>';
+    return h;
   },
   renderObjetivo: function (o, grupo) {
     var self = this, h = '<div class="tarjeta"><span class="overline">' +
@@ -803,19 +1525,25 @@ window.HOJA = {
     if (o.unidad) {
       var avance = this.progreso(o);
       h += '<div class="objetivo-metas"><label><span>Meta 2026</span>' +
-        this.renderMeta(o, "meta", o.meta, 0) + '</label><label><span>Resultado</span>' +
+        this.renderMeta(o, "meta", o.meta, 0) + '</label><label><span>' +
+        esc(o.resultadoEtiqueta || "Resultado") + '</span>' +
         this.renderMeta(o, "resultado", o.resultado, 0) + '</label><div class="objetivo-avance"><span>Avance</span><strong>' +
         (avance === null ? "—" : esc(this.formato(avance, "percent"))) +
         '</strong></div></div>';
     }
     h += this.renderGrafico(o);
+    if (o.notaDato) h += '<p class="objetivo-nota-dato">Nota del resultado: ' +
+      esc(o.notaDato) + '</p>';
+    h += this.renderGraficoMensual(o, this.datosCockpit);
     (o.tablas || []).forEach(function (t, ti) {
       h += self.renderTabla(o, t, ti);
     });
     return h + '</div>';
   },
-  pintar: function () {
-    this.recalcular();
+  pintar: function (M, D) {
+    if (D) this.datosCockpit = D;
+    this.configurarGraficosMensuales();
+    this.actualizarResultados(this.datosCockpit);
     var grupos = this.grupos();
     var activo = grupos.filter(function (g) { return g.id === this.areaActiva; }, this)[0] || grupos[0];
     this.areaActiva = activo.id;

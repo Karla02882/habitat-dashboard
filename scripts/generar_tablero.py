@@ -765,6 +765,12 @@ def payload() -> dict:
             {"etiqueta": c.etiqueta, "valor": _n(c.valor),
              "motivo": c.motivo, "area": c.area}
             for c in rentabilidad.avisos()],
+        "marketing_kpi": _sin_caerse(
+            "indicadores AXION de Marketing",
+            lambda: {"indicadores": marketing_kpi.indicadores(),
+                     "cobertura": marketing_kpi.cobertura()},
+            {"indicadores": [],
+             "cobertura": {"hay": False, "meses": [], "completos": []}}),
         "avisos_marketing": _sin_caerse(
             "avisos de marketing_kpi", marketing_kpi.avisos, []),
     }

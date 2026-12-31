@@ -2069,6 +2069,29 @@ table.datos .objetivo-cifra{min-width:100px}
 .objetivo-grafico-meta{background:var(--navy-300)}
 .objetivo-grafico-actual{background:var(--navy-700)}
 .objetivo-grafico-sin-dato{color:var(--texto-suave);font-style:italic}
+.objetivo-grafico-mensual{margin:0 0 var(--e4);padding:var(--e3);
+  background:var(--fondo-app);border:1px solid var(--borde);border-radius:var(--r-tarjeta)}
+.objetivo-grafico-mensual figcaption{margin-bottom:var(--e2);
+  color:var(--texto-fuerte);font-weight:var(--p-etiqueta)}
+.objetivo-meses-scroll{overflow-x:auto;padding-bottom:4px}
+.objetivo-meses{display:grid;grid-auto-columns:minmax(28px,1fr);
+  grid-auto-flow:column;gap:4px;min-width:420px}
+.objetivo-mes{min-width:0;text-align:center;color:var(--texto-suave);
+  font-size:var(--t-overline)}
+.objetivo-barras-mes{height:92px;position:relative;margin-bottom:4px;
+  border-bottom:1px solid var(--borde)}
+.objetivo-barra-mensual{position:absolute;display:block;min-height:2px;
+  border-radius:3px 3px 0 0}
+.objetivo-barra-mensual-0,.objetivo-grafico-muestra-0{background:#1D4ED8}
+.objetivo-barra-mensual-1,.objetivo-grafico-muestra-1{background:#0E9F6E}
+.objetivo-barra-mensual-2,.objetivo-grafico-muestra-2{background:#E8A317}
+.objetivo-barra-mensual-3,.objetivo-grafico-muestra-3{background:#8B5CF6}
+.objetivo-barra-mensual-4,.objetivo-grafico-muestra-4{background:#E45757}
+.objetivo-barra-mensual-5,.objetivo-grafico-muestra-5{background:#0891B2}
+.objetivo-grafico-mensual .objetivo-nota-dato{margin:var(--e2) 0 0;
+  color:var(--texto-suave);font-size:var(--t-overline);line-height:1.45}
+.objetivo-nota-dato{margin:0 0 var(--e3);color:var(--texto-suave);
+  font-size:var(--t-overline);line-height:1.45}
 @media (max-width:760px){
   .objetivo-metas{grid-template-columns:repeat(2,minmax(0,1fr))}
   .objetivo-avance{grid-column:1/-1}
