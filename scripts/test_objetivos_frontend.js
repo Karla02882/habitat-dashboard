@@ -66,10 +66,9 @@ hoja.grupos().forEach((area) => {
   const botonesGraficos = areaHtml.match(/data-objetivo-popup="graficos"/g) || [];
   const botonesTablas = areaHtml.match(/data-objetivo-popup="tablas"/g) || [];
   const tablasConDatos = area.objetivos.filter((objetivo) => (objetivo.tablas || []).length).length;
-  assert.equal(botonesGraficos.length, area.objetivos.length, `${area.nombre} debe abrir sus gráficos en ventana`);
+  assert.equal(botonesGraficos.length, 0, `${area.nombre} no debe abrir gráficos en ventana`);
   assert.equal(botonesTablas.length, tablasConDatos, `${area.nombre} debe abrir sus tablas en ventana`);
-  assert.doesNotMatch(areaHtml, /class="objetivo-grafico(?:-mensual)?"/);
-  assert.doesNotMatch(areaHtml, /<table class="datos"/);
+  assert.match(areaHtml, /class="objetivo-detalle"/);
   assert.match(areaHtml, /data-area-objetivo=/);
   assert.match(areaHtml, /aria-pressed="true"/);
 });
@@ -84,6 +83,19 @@ const datosCockpit = {
     "Avance promedio de obra": { puntos: { 1: 55, 2: 60 } },
     "Costo por m² ejecutado": { puntos: { 1: 12, 2: 13 } }
   },
+  proveedores_registrados: {
+    total: 3,
+    nombres: ["Constructora Sol", "Ferretería Norte"],
+    sin_nombre: 1
+  },
+  indicadores: [{
+    indicador: "N° de proveedores nuevos",
+    calculo: "Conteo del padrón AXION",
+    alcance: "Registros en la tabla Proveedor",
+    motivo: "El módulo empezó a registrar en agosto",
+    ojo: "El dato incluye el padrón existente",
+    desglose: []
+  }],
   marketing_kpi: {
     indicadores: [
       {codigo: "I3", valor: 3, meses: {1: 1, 2: 2}},
@@ -187,18 +199,24 @@ assert.doesNotMatch(hoja.pintar(), /data-objetivo-celda="mkt1:2:/);
 hoja.puedeEditar = false;
 hoja.areaActiva = "administracion";
 hoja.pintar();
-assert.match(hoja.contenidoVentana(hoja.buscarObjetivo("afc1"), "graficos"),
-  /Último corte AXION/);
+assert.equal(hoja.tieneDatosMensuales(
+  hoja.datosGraficoMensual(hoja.buscarObjetivo("afc1"), datosCockpit)
+), false);
 hoja.areaActiva = "logistica";
-hoja.pintar();
+const logisticaHtml = hoja.pintar({}, datosCockpit);
 assert.match(hoja.contenidoVentana(hoja.buscarObjetivo("log2"), "graficos"),
   /Proveedores registrados en AXION/);
 assert.equal(proveedoresLocales.resultado, null);
-assert.doesNotMatch(hoja.pintar(), /Altas registradas en AXION/);
+assert.match(logisticaHtml, /class="objetivo-grafico-mensual"/);
+assert.match(logisticaHtml, /Constructora Sol/);
+assert.match(logisticaHtml, /Ferretería Norte/);
+assert.match(hoja.renderDetalleObjetivo(proveedoresLocales, datosCockpit),
+  /Conteo del padrón AXION/);
 hoja.areaActiva = "ejecucion";
 hoja.pintar();
-assert.match(hoja.contenidoVentana(hoja.buscarObjetivo("ep1"), "graficos"),
-  /Gasto atribuido \/ área total \(referencia AXION\)/);
+assert.equal(hoja.tieneDatosMensuales(
+  hoja.datosGraficoMensual(hoja.buscarObjetivo("ep1"), datosCockpit)
+), false);
 
 const sinDatosMensuales = {
   series: {},
@@ -206,9 +224,11 @@ const sinDatosMensuales = {
 };
 hoja.pintar({}, sinDatosMensuales);
 ["gp1", "ep1", "log2"].forEach((id) => {
-  const contenido = hoja.contenidoVentana(hoja.buscarObjetivo(id), "graficos");
-  assert.doesNotMatch(contenido, /objetivo-grafico-mensual/,
-    `${id} no debe mostrar una gráfica mensual vacía`);
+  const objetivo = hoja.buscarObjetivo(id);
+  assert.doesNotMatch(hoja.renderObjetivo(objetivo, hoja.grupos().find(
+    (area) => area.objetivos.includes(objetivo)
+  )), /class="objetivo-grafico/,
+  `${id} no debe mostrar gráficas sin datos mensuales`);
 });
 assert.match(hoja.renderGraficoMensual(proveedoresLocales, {
   series: {"N° de proveedores nuevos": {puntos: {1: 0}}}
@@ -239,7 +259,10 @@ const ventasGraficos = hoja.contenidoVentana(unidades, "graficos");
 assert.match(ventasGraficos, /Gráfico de barras\. Meta:/);
 assert.match(ventasGraficos, /Resultado: 28/);
 assert.match(ventasGraficos, /Evolución mensual/);
-assert.match(ventasHtml, /data-objetivo-popup="graficos"/);
+assert.match(ventasHtml, /class="objetivo-grafico-mensual"/);
+assert.match(ventasHtml, /class="objetivo-grafico"/);
+assert.doesNotMatch(ventasHtml, /data-objetivo-popup="graficos"/);
+assert.match(ventasHtml, /Detalle mensual de las series graficadas/);
 
 hoja.puedeEditar = true;
 hoja.areaActiva = "marketing";

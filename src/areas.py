@@ -598,6 +598,49 @@ def _log(entidad: str) -> pd.DataFrame:
         return pd.DataFrame()
 
 
+def detalle_proveedores() -> dict[str, object]:
+    """El padrón de AXION reducido a nombres, sin datos bancarios ni RUC."""
+    proveedores = _log("Proveedor")
+    campos_nombre = (
+        "empresa", "razon_social", "nombre_comercial", "nombre_empresa",
+        "nombre", "name", "company_name", "business_name",
+    )
+    columnas = {
+        str(col).strip().lower().replace(" ", "_"): col
+        for col in proveedores.columns
+    }
+    nombres = {}
+    sin_nombre = 0
+    for _, fila in proveedores.iterrows():
+        nombre = ""
+        for campo in campos_nombre:
+            columna = columnas.get(campo)
+            if columna is None:
+                continue
+            valor = fila[columna]
+            if isinstance(valor, dict):
+                valor = next((valor.get(k) for k in campos_nombre
+                              if valor.get(k)), None)
+            if valor is None or isinstance(valor, (list, tuple, set)):
+                continue
+            if pd.isna(valor):
+                continue
+            nombre = str(valor).strip()
+            if nombre.lower() in {"", "nan", "none", "nat"}:
+                nombre = ""
+            if nombre:
+                break
+        if not nombre:
+            sin_nombre += 1
+            continue
+        nombres.setdefault(nombre.casefold(), nombre)
+    return {
+        "total": len(proveedores),
+        "nombres": sorted(nombres.values(), key=str.casefold),
+        "sin_nombre": sin_nombre,
+    }
+
+
 def _items_oc(oc: pd.DataFrame) -> pd.DataFrame:
     """El detalle por ítem de las órdenes de compra, abriendo la lista."""
     if not len(oc) or "items" not in oc.columns:

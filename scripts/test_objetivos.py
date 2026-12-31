@@ -9,8 +9,30 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.request import Request, urlopen
 
+import pandas as pd
+
+from src import areas
 from scripts import servidor
 from scripts.servidor import _validar_cambios_objetivos
+
+
+class ProveedoresDetalleTests(unittest.TestCase):
+    def test_returns_provider_names_without_identifiers_or_bank_fields(self) -> None:
+        proveedores = pd.DataFrame([
+            {"Nombre Comercial": "Constructora Sol", "ruc": "20123456789",
+             "cuenta": "001-234"},
+            {"Nombre Comercial": "constructora sol", "ruc": "20987654321"},
+            {"Nombre Comercial": None, "ruc": "20444555666"},
+            {"Nombre Comercial": "Ferretería Norte"},
+        ])
+        with patch.object(areas, "_log", return_value=proveedores):
+            detalle = areas.detalle_proveedores()
+
+        self.assertEqual(detalle["total"], 4)
+        self.assertEqual(detalle["nombres"], ["Constructora Sol", "Ferretería Norte"])
+        self.assertEqual(detalle["sin_nombre"], 1)
+        self.assertNotIn("ruc", detalle)
+        self.assertNotIn("cuenta", detalle)
 
 
 class ObjetivosGuardadosTests(unittest.TestCase):

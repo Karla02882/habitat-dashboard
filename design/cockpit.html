@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Habitat">
-<link rel="stylesheet" href="cockpit.css?v=1798733470">
+<link rel="stylesheet" href="cockpit.css?v=1798734747">
 </head>
 <body>
 <div class="envoltorio">
@@ -22,7 +22,7 @@
            alt="Habitat Inmobiliaria">
       <div class="hoja-nombre" id="hoja-nombre">Cockpit</div>
       <div class="cabecera-der" id="cab-der"
-           data-version="v43 · 077e378 · 2026-12-31">cargando…</div>
+           data-version="v44 · d4c49ad · 2026-12-31">cargando…</div>
       <button class="btn-act" id="btn-act" title="Actualizar ahora" aria-label="Actualizar ahora">Actualizar ahora</button>
       <button class="btn-instalar" id="btn-instalar" type="button" title="Instalar la app" aria-label="Instalar la app" hidden>Instalar app</button>
       <a class="salir" id="salir" href="/salir" hidden>Salir</a>
@@ -13659,6 +13659,16 @@ window.REGISTRO = {};
       }
       return null;
     },
+    tieneDatosMensuales: function (datos) {
+      if (!datos || !Array.isArray(datos.periodos) ||
+          !Array.isArray(datos.series)) return false;
+      return datos.periodos.some(function (periodo, indice) {
+        if (this.indiceMes(periodo) < 0) return false;
+        return datos.series.some(function (serie) {
+          return this.numero((serie.valores || [])[indice]) !== null;
+        }, this);
+      }, this);
+    },
     configurarGraficosMensuales: function () {
       var vincular = function (pid, config) {
         var o = this.buscarObjetivo(pid);
@@ -14114,7 +14124,7 @@ window.REGISTRO = {};
     },
     renderGraficoMensual: function (o, D) {
       var datos = this.datosGraficoMensual(o, D);
-      if (!datos) return "";
+      if (!this.tieneDatosMensuales(datos)) return "";
       var periodos = datos.periodos || [], series = datos.series || [];
       var todos = [];
       series.forEach(function (serie) {
@@ -14169,7 +14179,6 @@ window.REGISTRO = {};
           '">' + esc(corta) + '</span></button>';
       }, this);
       html += '</div></div>';
-      if (!todos.length) html += '<p class="objetivo-grafico-sin-dato">Sin datos mensuales registrados.</p>';
       if (datos.nota) html += '<p class="objetivo-nota-dato">' + esc(datos.nota) + '</p>';
       return html + '</figure>';
     },
@@ -14292,6 +14301,151 @@ window.REGISTRO = {};
       });
       return html + '</tbody></table></div>';
     },
+    renderDetalleObjetivo: function (o, D) {
+      var self = this, config = o.graficoMes || {}, partes = [];
+      D = D || this.datosCockpit || {};
+      var fuentesTabla = [o];
+      if (config.fuenteId) {
+        var fuente = this.objetivos.filter(function (candidato) {
+          return candidato.id === config.fuenteId;
+        })[0];
+        if (fuente && fuente !== o) fuentesTabla.push(fuente);
+      }
+      fuentesTabla.forEach(function (fuente) {
+        (fuente.tablas || []).forEach(function (tabla, indice) {
+          partes.push(self.renderTabla(fuente, tabla, indice));
+        });
+      });
+      if (o.alcanceRedes) partes.push(this.renderAlcanceRedesTabla(o));
+
+      var nombresIndicador = Array.isArray(config.indicador) ?
+        config.indicador : (config.indicador ? [config.indicador] : []);
+      if (nombresIndicador.length) partes.push(
+        '<p class="objetivo-nota-dato">Indicador consultado: ' +
+        esc(config.nombre || nombresIndicador.join(" / ")) + '</p>');
+      var normalizar = function (texto) {
+        return String(texto).toLowerCase().normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+      };
+      var indicadores = Array.isArray(D.indicadores) ? D.indicadores : [];
+      var indicador = indicadores.filter(function (fila) {
+        return nombresIndicador.some(function (nombre) {
+          return normalizar(fila.indicador) === normalizar(nombre);
+        });
+      })[0];
+      if (indicador) {
+        var filasFuente = [
+          ["Indicador AXION", indicador.indicador],
+          ["Cálculo", indicador.calculo],
+          ["Alcance", indicador.alcance],
+          ["Limitación", indicador.motivo],
+          ["Avisos", indicador.ojo]
+        ].filter(function (fila) {
+          return fila[1] !== null && fila[1] !== undefined &&
+            String(fila[1]).trim() !== "";
+        });
+        if (filasFuente.length) partes.push(this.renderTablaSoloLectura({
+          titulo: "Fuente y alcance del dato",
+          columnas: ["Detalle", "Descripción"],
+          filas: filasFuente
+        }));
+        if (Array.isArray(indicador.desglose) && indicador.desglose.length)
+          partes.push(this.renderTablaSoloLectura({
+            titulo: "Desglose registrado en AXION",
+            columnas: ["Dimensión", "Valor"],
+            filas: indicador.desglose.map(function (fila) {
+              return [fila.dimension, fila.valor];
+            })
+          }));
+      }
+
+      if (o.persistId === "log2") {
+        var registro = D.proveedores_registrados || {};
+        var nombres = Array.isArray(registro) ? registro :
+          (Array.isArray(registro.nombres) ? registro.nombres : []);
+        nombres = nombres.map(function (fila) {
+          return typeof fila === "string" ? fila :
+            String(fila && fila.nombre || "").trim();
+        }).filter(Boolean);
+        var nombreTitulo = "Proveedores incluidos en el padrón AXION";
+        var notaProveedores = "";
+        if (!nombres.length) {
+          var nombresOrdenes = {};
+          (Array.isArray(D.ordenes_compra) ? D.ordenes_compra : []).forEach(function (orden) {
+            var nombre = String(orden.proveedor || "").trim();
+            if (nombre && nombre !== "(sin proveedor)")
+              nombresOrdenes[nombre.toLowerCase()] = nombre;
+          });
+          nombres = Object.keys(nombresOrdenes).map(function (clave) {
+            return nombresOrdenes[clave];
+          }).sort(function (a, b) { return a.localeCompare(b, "es"); });
+          if (nombres.length) {
+            nombreTitulo = "Proveedores con órdenes de compra (referencia parcial)";
+            notaProveedores = "Esta lista sale de órdenes de compra y puede no incluir todo el padrón de proveedores.";
+          }
+        }
+        if (nombres.length) partes.push(this.renderTablaSoloLectura({
+          titulo: nombreTitulo,
+          columnas: ["Proveedor"],
+          filas: nombres.map(function (nombre) { return [nombre]; }),
+          nota: notaProveedores || (registro.sin_nombre ?
+            registro.sin_nombre + " registros de AXION no tienen un nombre disponible." : "")
+        }));
+        else partes.push('<p class="objetivo-sin-detalle">AXION no entregó nombres de proveedores en esta lectura.</p>');
+      }
+
+      if (config.reclamos && Array.isArray(D.incidentes)) {
+        var reclamos = D.incidentes.filter(function (fila) {
+          var fecha = /^(\d{4})-(\d{1,2})/.exec(String(fila.fecha || ""));
+          return fecha && Number(fecha[1]) === 2026 &&
+            Number(fecha[2]) >= 1 && Number(fecha[2]) <= 12 &&
+            String(fila.tipo || "").trim().toLowerCase() === "reclamo";
+        });
+        if (reclamos.length) partes.push(this.renderTablaSoloLectura({
+          titulo: "Reclamos contabilizados en el resultado",
+          columnas: ["Fecha", "Proyecto", "Tipo", "Incidencia", "Estado", "Detalle"],
+          filas: reclamos.map(function (fila) {
+            return [fila.fecha, fila.proyecto_declarado, fila.tipo,
+              fila.incidencia, fila.estado, fila.descripcion];
+          })
+        }));
+      }
+
+      var serie = this.datosGraficoMensual(o, D);
+      if (this.tieneDatosMensuales(serie)) {
+        var columnasSerie = ["Mes"].concat(serie.series.map(function (s) {
+          return s.nombre;
+        }));
+        var filasSerie = serie.periodos.map(function (periodo, indice) {
+          if (self.indiceMes(periodo) < 0) return null;
+          var valores = serie.series.map(function (s) {
+            var valor = self.numero((s.valores || [])[indice]);
+            if (valor === null) return "—";
+            return s.tipo === "percent" ?
+              self.formato(valor, "percent", s.escala || 1) :
+              self.formato(valor * (s.escala || 1), s.tipo || "cantidad");
+          });
+          return valores.some(function (valor) { return valor !== "—"; }) ?
+            [periodo].concat(valores) : null;
+        }).filter(function (fila) { return fila !== null; });
+        if (filasSerie.length) partes.push(this.renderTablaSoloLectura({
+          titulo: "Detalle mensual de las series graficadas",
+          columnas: columnasSerie,
+          filas: filasSerie
+        }));
+      }
+      if (config.nota) partes.push('<p class="objetivo-nota-dato">' +
+        esc(config.nota) + '</p>');
+      if (!partes.length)
+        partes.push('<p class="objetivo-sin-detalle">No hay un desglose adicional registrado para este objetivo.</p>');
+      return '<details class="objetivo-detalle"' +
+        (o.persistId === "log2" ? " open" : "") +
+        '><summary>' + (o.persistId === "log2" ?
+          "Proveedores incluidos y detalle de la fuente" :
+          "Ver detalle de los datos y la fuente") +
+        '</summary><div class="objetivo-detalle-contenido">' +
+        partes.join("") + '</div></details>';
+    },
     renderRedesResumen: function (o) {
       var self = this;
       return '<div class="objetivo-redes-resumen" aria-label="Resultados separados por red social">' +
@@ -14343,10 +14497,10 @@ window.REGISTRO = {};
           return candidato.id === config.fuenteId;
         })[0] || o;
       }
-      var html = '<button type="button" class="objetivo-ventana-volver" data-objetivo-volver>' +
-        'Volver a ' + (vista === "tablas" ?
-          "las tablas" : "los gráficos") + '</button><h3>Desglose de ' +
-        esc(mes) + ' 2026</h3>';
+      var accion = vista === "tablas" ?
+        '<button type="button" class="objetivo-ventana-volver" data-objetivo-volver>Volver a las tablas</button>' :
+        '<button type="button" class="objetivo-ventana-volver" data-objetivo-detalle-cerrar>Cerrar detalle</button>';
+      var html = accion + '<h3>Desglose de ' + esc(mes) + ' 2026</h3>';
       var filasEncontradas = 0;
       if (fuente.id === "OBJ 4" && fuente.tablas && fuente.tablas[0]) {
         var tablaAlcance = fuente.tablas[0];
@@ -14434,13 +14588,18 @@ window.REGISTRO = {};
           esc(mes) + '.</p>';
       return html;
     },
-    mostrarDetalleMes: function (persistId, indice) {
+    mostrarDetalleMes: function (persistId, indice, vista) {
       var o = this.buscarObjetivo(persistId);
       var dialogo = document.getElementById("objetivos-ventana");
       if (!o || !dialogo) return;
+      if (vista) dialogo.setAttribute("data-vista", vista);
+      dialogo.setAttribute("data-objetivo-id", persistId);
+      dialogo.querySelector("#objetivos-ventana-titulo").textContent =
+        "Detalle · " + o.objetivo;
       dialogo.querySelector("[data-objetivo-ventana-contenido]").innerHTML =
         this.contenidoDetalleMes(o, indice, this.datosCockpit,
           dialogo.getAttribute("data-vista"));
+      if (!dialogo.open) dialogo.showModal();
     },
     renderObjetivo: function (o, grupo) {
       var h = '<div class="tarjeta"><span class="overline">' +
@@ -14462,13 +14621,18 @@ window.REGISTRO = {};
       }
       if (o.notaDato) h += '<p class="objetivo-nota-dato">Nota del resultado: ' +
         esc(o.notaDato) + '</p>';
-      h += '<div class="objetivo-acciones"><button type="button" class="objetivo-accion" ' +
-        'data-objetivo-popup="graficos" data-objetivo-id="' + esc(o.persistId) +
-        '" aria-haspopup="dialog">Ver gráficos</button>';
-      if ((o.tablas || []).length) h += '<button type="button" class="objetivo-accion" ' +
+      var datosMensuales = this.datosGraficoMensual(o, this.datosCockpit);
+      if (this.tieneDatosMensuales(datosMensuales)) {
+        h += '<div class="objetivo-graficos-inline">';
+        h += o.alcanceRedes ? this.renderGraficoMensual(o, this.datosCockpit) :
+          this.renderGrafico(o) + this.renderGraficoMensual(o, this.datosCockpit);
+        h += '</div>';
+      }
+      h += this.renderDetalleObjetivo(o, this.datosCockpit);
+      if ((o.tablas || []).length) h += '<div class="objetivo-acciones"><button type="button" class="objetivo-accion" ' +
         'data-objetivo-popup="tablas" data-objetivo-id="' + esc(o.persistId) +
         '" aria-haspopup="dialog">Ver tablas</button>';
-      h += '</div>';
+      if ((o.tablas || []).length) h += '</div>';
       return h + '</div>';
     },
     pintar: function (M, D) {
@@ -14573,6 +14737,13 @@ window.REGISTRO = {};
       });
       var dialogo = document.getElementById("objetivos-ventana");
       if (dialogo) {
+        document.querySelectorAll("[data-objetivo-mes]").forEach(function (b) {
+          if (dialogo.contains(b)) return;
+          b.addEventListener("click", function () {
+            self.mostrarDetalleMes(b.getAttribute("data-objetivo-mes"),
+              Number(b.getAttribute("data-mes-index")), "inline");
+          });
+        });
         var cerrar = dialogo.querySelector("[data-objetivo-ventana-cerrar]");
         cerrar.addEventListener("click", function () { dialogo.close(); });
         dialogo.addEventListener("click", function (event) {
@@ -14581,14 +14752,19 @@ window.REGISTRO = {};
             return;
           }
           var destino = event.target.closest ?
-            event.target.closest("[data-objetivo-mes], [data-objetivo-volver]") : null;
+            event.target.closest("[data-objetivo-mes], [data-objetivo-volver], [data-objetivo-detalle-cerrar]") : null;
           if (!destino) return;
+          if (destino.hasAttribute("data-objetivo-detalle-cerrar")) {
+            dialogo.close();
+            return;
+          }
           if (destino.hasAttribute("data-objetivo-volver")) {
             self.mostrarVentana(dialogo.getAttribute("data-objetivo-id"),
               dialogo.getAttribute("data-vista"));
           } else {
             self.mostrarDetalleMes(destino.getAttribute("data-objetivo-mes"),
-              Number(destino.getAttribute("data-mes-index")));
+              Number(destino.getAttribute("data-mes-index")),
+              dialogo.getAttribute("data-vista"));
           }
         });
         dialogo.addEventListener("change", function (event) {
@@ -18593,6 +18769,6 @@ window.REGISTRO = {};
 })();
 
 </script>
-<script src="cockpit.js?v=1798733470"></script>
+<script src="cockpit.js?v=1798734747"></script>
 </body>
 </html>

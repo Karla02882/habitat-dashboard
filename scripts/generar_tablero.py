@@ -647,6 +647,8 @@ def payload() -> dict:
     crudas = filas.todo()
     obras_filtro = filas.obras_disponibles()
 
+    proveedores_registrados = areas.detalle_proveedores()
+
     _paso("períodos…")
     extras: dict = {}
     try:
@@ -684,6 +686,7 @@ def payload() -> dict:
         "razones_filtro": razones, "asesores_filtro": asesores,
         "asesores_activos": asesores_activos,
         "tipo_de_obra": tipo_de_obra, "tipos_filtro": tipos,
+        "proveedores_registrados": proveedores_registrados,
         "areas_filas": areas_filas,
         "crudas": crudas, "obras_filtro": obras_filtro,
         "ordenes_compra": ordenes,

@@ -2071,6 +2071,9 @@ table.datos .objetivo-cifra{min-width:100px}
 .objetivo-grafico-sin-dato{color:var(--texto-suave);font-style:italic}
 .objetivo-grafico-mensual{margin:0 0 var(--e4);padding:var(--e3);
   background:var(--fondo-app);border:1px solid var(--borde);border-radius:var(--r-tarjeta)}
+.objetivo-graficos-inline{display:grid;gap:var(--e3);margin:var(--e3) 0}
+.objetivo-graficos-inline .objetivo-grafico,
+.objetivo-graficos-inline .objetivo-grafico-mensual{margin-bottom:0}
 .objetivo-grafico-mensual figcaption{margin-bottom:var(--e2);
   color:var(--texto-fuerte);font-weight:var(--p-etiqueta)}
 .objetivo-meses-scroll{overflow-x:auto;padding-bottom:4px}
@@ -2092,6 +2095,12 @@ table.datos .objetivo-cifra{min-width:100px}
   color:var(--texto-suave);font-size:var(--t-overline);line-height:1.45}
 .objetivo-nota-dato{margin:0 0 var(--e3);color:var(--texto-suave);
   font-size:var(--t-overline);line-height:1.45}
+.objetivo-detalle{margin:var(--e3) 0;color:var(--texto-cuerpo)}
+.objetivo-detalle summary{color:var(--navy-700);font-weight:var(--p-etiqueta);
+  cursor:pointer}
+.objetivo-detalle summary:focus-visible{outline:2px solid var(--navy-700);outline-offset:2px}
+.objetivo-detalle-contenido{display:grid;gap:var(--e3);padding-top:var(--e3)}
+.objetivo-detalle-contenido .persp{margin-top:0}
 .objetivo-acciones{display:flex;flex-wrap:wrap;gap:var(--e2);margin-top:var(--e3)}
 .objetivo-accion,.objetivo-ventana-volver{padding:8px 12px;border:1px solid var(--navy-200);
   border-radius:var(--r-control);background:var(--blanco);color:var(--navy-700);
