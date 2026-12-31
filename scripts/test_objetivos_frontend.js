@@ -3,8 +3,14 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 const html = fs.readFileSync("design/objetivos.html", "utf8");
+const css = fs.readFileSync("design/cockpit.css", "utf8");
 const script = /<script>([\s\S]*?)<\/script>/.exec(html);
 assert.ok(script, "objetivos.html debe contener su módulo");
+const ventanaCss = /\.objetivo-ventana\s*\{([^}]*)\}/.exec(css);
+assert.ok(ventanaCss, "la ventana emergente debe tener estilos");
+assert.match(ventanaCss[1], /position:\s*fixed/);
+assert.match(ventanaCss[1], /inset:\s*0/);
+assert.match(ventanaCss[1], /margin:\s*auto/);
 
 const context = {
   window: {},
@@ -31,6 +37,9 @@ const seguidoresFacebook = hoja.objetivos[4].tablas[0];
 
 assert.equal(hoja.objetivos.length, 13);
 assert.equal(hoja.grupos().length, 7);
+["id1crecimiento", "ep3", "ep7", "ep9", "ep10"].forEach((id) => {
+  assert.equal(hoja.buscarObjetivo(id), null, `${id} debe estar eliminado`);
+});
 assert.equal(facturacion.resultado, 9916188);
 assert.equal(leads.tablas[0].filas[12][7], 538);
 assert.ok(Math.abs(crecimiento.resultado - 35.563) < 0.01);
@@ -41,14 +50,26 @@ assert.ok(Math.abs(seguidoresFacebook.filas[0][5] - 100 / 3337) < 0.000001);
 assert.ok(seguidoresFacebook.filas[12][5] > sumaPorcentajesAntes);
 assert.equal(hoja.formato(60000, "dinero"), "S/ 60,000.00");
 assert.equal(hoja.formato(0.125568, "percent", 100), "12.56%");
+assert.equal(hoja.formatoMeta(20.8, "percent"), "21%");
+assert.equal(hoja.formatoMeta(60000, "dinero"), "S/ 60,000");
+const metaEditable = hoja.objetivos[10];
+hoja.aplicarCambio("mkt11:0:0:0", 60.8);
+assert.equal(metaEditable.meta, 61);
+hoja.aplicarCambio("mkt11:0:0:0", 60000);
+hoja.puedeEditar = true;
+assert.match(hoja.renderMeta(metaEditable, "meta", 60000, 0), /step="1" value="60000"/);
+hoja.puedeEditar = false;
 
 hoja.grupos().forEach((area) => {
   hoja.areaActiva = area.id;
   const areaHtml = hoja.pintar();
-  const graficos = areaHtml.match(/class="objetivo-grafico"/g) || [];
-  const mensuales = areaHtml.match(/class="objetivo-grafico-mensual"/g) || [];
-  assert.equal(graficos.length, area.objetivos.length, `${area.nombre} debe mostrar un gráfico por objetivo`);
-  assert.equal(mensuales.length, area.objetivos.length, `${area.nombre} debe mostrar evolución mensual por objetivo`);
+  const botonesGraficos = areaHtml.match(/data-objetivo-popup="graficos"/g) || [];
+  const botonesTablas = areaHtml.match(/data-objetivo-popup="tablas"/g) || [];
+  const tablasConDatos = area.objetivos.filter((objetivo) => (objetivo.tablas || []).length).length;
+  assert.equal(botonesGraficos.length, area.objetivos.length, `${area.nombre} debe abrir sus gráficos en ventana`);
+  assert.equal(botonesTablas.length, tablasConDatos, `${area.nombre} debe abrir sus tablas en ventana`);
+  assert.doesNotMatch(areaHtml, /class="objetivo-grafico(?:-mensual)?"/);
+  assert.doesNotMatch(areaHtml, /<table class="datos"/);
   assert.match(areaHtml, /data-area-objetivo=/);
   assert.match(areaHtml, /aria-pressed="true"/);
 });
@@ -87,34 +108,53 @@ const datosCockpit = {
 };
 hoja.pintar({}, datosCockpit);
 const reconocimiento = hoja.objetivos[0];
+const alcanceTabla = hoja.objetivos[3].tablas[0];
+const alcanceTotal = alcanceTabla.filas.find((fila) => fila[0] === "TOTAL");
 const referidos = ventas.objetivos.find((objetivo) => objetivo.persistId === "vreferidos");
 const unidades = ventas.objetivos.find((objetivo) => objetivo.persistId === "vunidades");
 const creditos = hoja.buscarObjetivo("afc10");
 const morosidad = hoja.buscarObjetivo("afc1");
 const avanceObras = hoja.buscarObjetivo("gp3");
 const reclamos = hoja.buscarObjetivo("ep4");
+const proveedoresLocales = hoja.buscarObjetivo("log2");
 assert.equal(reconocimiento.resultado, 40);
 assert.equal(reconocimiento.compararMeta, false);
+assert.equal(alcanceTotal[1], 5728868);
+assert.equal(alcanceTotal[4], 315927);
+assert.equal(alcanceTotal[7], 686400);
 assert.equal(referidos.resultado, 3);
 assert.equal(unidades.resultado, 28);
 assert.equal(creditos.resultado, 3);
 assert.equal(morosidad.resultado, 20);
 assert.equal(morosidad.compararMeta, false);
-assert.equal(avanceObras.resultado, 60);
-assert.equal(avanceObras.compararMeta, false);
-assert.equal(reclamos.resultado, 2);
+assert.equal(avanceObras.resultado, null);
+assert.equal(reclamos.resultado, null);
+assert.equal(proveedoresLocales.resultado, null);
+const alcanceRedes = hoja.objetivos[3].alcanceRedes;
+assert.ok(Math.abs(alcanceRedes[0].resultado - 250.743) < 0.01);
+assert.ok(Math.abs(alcanceRedes[1].resultado - 16.925) < 0.01);
+assert.ok(Math.abs(alcanceRedes[2].resultado - 11.248) < 0.01);
+const filaEneroAlcance = alcanceTabla.filas.find((fila) => fila[0] === "Enero");
+const facebookEnero = filaEneroAlcance[1];
+filaEneroAlcance[1] = "—";
+hoja.actualizarResultados(datosCockpit);
+assert.equal(hoja.objetivos[3].alcanceRedes[0].resultado, null);
+assert.equal(hoja.objetivos[3].alcanceRedes[0].mesesConDato, 11);
+filaEneroAlcance[1] = facebookEnero;
+hoja.actualizarResultados(datosCockpit);
 assert.equal(hoja.objetivos[10].resultado, 12000);
 assert.equal(hoja.objetivos[10].compararMeta, true);
 assert.equal(hoja.objetivos[11].resultado, 420);
 assert.equal(hoja.objetivos[11].compararMeta, false);
 assert.ok(hoja.datosGraficoMensual(hoja.objetivos[2], datosCockpit).series
   .some((serie) => serie.nombre === "AXION · campañas"));
-assert.ok(hoja.datosGraficoMensual(hoja.objetivos[3], datosCockpit).series
-  .some((serie) => serie.nombre === "AXION · alcance total"));
 assert.deepEqual(
   Array.from(hoja.datosGraficoMensual(reclamos, datosCockpit).series[0].valores.slice(0, 4)),
   [1, 0, 1, 0]
 );
+assert.equal(hoja.serieReclamos({incidentes: [
+  {fecha: "2025-12-20", tipo: "Reclamo"}
+]}), null);
 hoja.pintar({}, {
   marketing_kpi: {
     indicadores: [{codigo: "I4", valor: 1000, meses: {1: 1000}}]
@@ -126,28 +166,80 @@ assert.equal(hoja.objetivos[10].compararMeta, false);
 assert.match(hoja.objetivos[10].notaDato, /1\/12 meses cargados/);
 assert.equal(reclamos.resultado, null);
 hoja.pintar({}, datosCockpit);
+const alcanceGraficos = hoja.contenidoVentana(hoja.objetivos[3], "graficos");
+assert.match(alcanceGraficos, /Evaluación anual por red social/);
+assert.match(alcanceGraficos, /data-objetivo-mes="mkt4" data-mes-index="0"/);
+const alcanceDetalle = hoja.contenidoDetalleMes(
+  hoja.objetivos[3], 0, datosCockpit, "graficos"
+);
+assert.match(alcanceDetalle, /Desglose de Enero 2026/);
+assert.match(alcanceDetalle, /Alcance mensual por red/);
+assert.match(alcanceDetalle, /Facebook/);
+assert.match(alcanceDetalle, /596,600/);
 hoja.areaActiva = "marketing";
 const marketingEncuesta = hoja.pintar();
-assert.match(marketingEncuesta, /Reconoce que ha escuchado de Habitat/);
 assert.match(marketingEncuesta, /40\.00%/);
-assert.match(marketingEncuesta, /25–44 años/);
+const marketingTablas = hoja.contenidoVentana(hoja.objetivos[0], "tablas");
+assert.match(marketingTablas, /Reconoce que ha escuchado de Habitat/);
+assert.match(marketingTablas, /25–44 años/);
 hoja.puedeEditar = true;
 assert.doesNotMatch(hoja.pintar(), /data-objetivo-celda="mkt1:2:/);
 hoja.puedeEditar = false;
 hoja.areaActiva = "administracion";
-assert.match(hoja.pintar(), /Último corte AXION/);
+hoja.pintar();
+assert.match(hoja.contenidoVentana(hoja.buscarObjetivo("afc1"), "graficos"),
+  /Último corte AXION/);
 hoja.areaActiva = "logistica";
-assert.match(hoja.pintar(), /Proveedores registrados en AXION/);
-assert.match(hoja.pintar(), /Altas registradas en AXION/);
+hoja.pintar();
+assert.match(hoja.contenidoVentana(hoja.buscarObjetivo("log2"), "graficos"),
+  /Proveedores registrados en AXION/);
+assert.equal(proveedoresLocales.resultado, null);
+assert.doesNotMatch(hoja.pintar(), /Altas registradas en AXION/);
 hoja.areaActiva = "ejecucion";
-assert.match(hoja.pintar(), /Gasto atribuido \/ área total \(referencia AXION\)/);
+hoja.pintar();
+assert.match(hoja.contenidoVentana(hoja.buscarObjetivo("ep1"), "graficos"),
+  /Gasto atribuido \/ área total \(referencia AXION\)/);
+
+const sinDatosMensuales = {
+  series: {},
+  incidentes: [{fecha: "2025-12-20", tipo: "Reclamo"}]
+};
+hoja.pintar({}, sinDatosMensuales);
+["gp1", "ep1", "log2"].forEach((id) => {
+  const contenido = hoja.contenidoVentana(hoja.buscarObjetivo(id), "graficos");
+  assert.doesNotMatch(contenido, /objetivo-grafico-mensual/,
+    `${id} no debe mostrar una gráfica mensual vacía`);
+});
+assert.match(hoja.renderGraficoMensual(proveedoresLocales, {
+  series: {"N° de proveedores nuevos": {puntos: {1: 0}}}
+}), /objetivo-grafico-mensual/, "un cero registrado cuenta como dato");
+hoja.puedeEditar = true;
+[
+  ["gestion-proyectos", "gp3"],
+  ["ejecucion", "ep4"],
+  ["logistica", "log2"]
+].forEach(([area, id]) => {
+  hoja.areaActiva = area;
+  assert.match(hoja.pintar({}, datosCockpit),
+    new RegExp(`data-objetivo-celda="${id}:0:0:1"`),
+    `${id} debe permitir ingresar el resultado manualmente`);
+});
+hoja.aplicarCambio("gp3:0:0:1", 75);
+hoja.aplicarCambio("ep4:0:0:1", 8);
+hoja.aplicarCambio("log2:0:0:1", 6);
+hoja.pintar({}, datosCockpit);
+assert.equal(avanceObras.resultado, 75);
+assert.equal(reclamos.resultado, 8);
+assert.equal(proveedoresLocales.resultado, 6);
+hoja.puedeEditar = false;
 
 hoja.areaActiva = "ventas";
 const ventasHtml = hoja.pintar();
-assert.match(ventasHtml, /Gráfico de barras\. Meta:/);
-assert.match(ventasHtml, /Sin dato registrado/);
-assert.match(ventasHtml, /style="width:61\./);
-assert.match(ventasHtml, /Evolución mensual/);
+const ventasGraficos = hoja.contenidoVentana(unidades, "graficos");
+assert.match(ventasGraficos, /Gráfico de barras\. Meta:/);
+assert.match(ventasGraficos, /Resultado: 28/);
+assert.match(ventasGraficos, /Evolución mensual/);
+assert.match(ventasHtml, /data-objetivo-popup="graficos"/);
 
 hoja.puedeEditar = true;
 hoja.areaActiva = "marketing";
@@ -155,9 +247,12 @@ const editableHtml = hoja.pintar();
 assert.match(editableHtml, /data-area-objetivo="ventas"/);
 assert.match(editableHtml, /data-area-objetivo="administracion"/);
 assert.match(editableHtml, /data-objetivo-celda=/);
+assert.match(hoja.contenidoVentana(hoja.objetivos[1], "tablas"),
+  /data-objetivo-celda="mkt2:1:/);
 hoja.puedeEditar = false;
 const readonlyHtml = hoja.pintar();
-assert.match(readonlyHtml, /S\/ 60,000\.00/);
+assert.match(readonlyHtml, /S\/ 60,000/);
+assert.doesNotMatch(readonlyHtml, /S\/ 60,000\.00/);
 
 hoja.aplicarCambio("vventas:1:0:1", 1215000);
 hoja.recalcular();

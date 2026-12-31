@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Habitat">
-<link rel="stylesheet" href="cockpit.css?v=1798728016">
+<link rel="stylesheet" href="cockpit.css?v=1798733470">
 </head>
 <body>
 <div class="envoltorio">
@@ -22,7 +22,7 @@
            alt="Habitat Inmobiliaria">
       <div class="hoja-nombre" id="hoja-nombre">Cockpit</div>
       <div class="cabecera-der" id="cab-der"
-           data-version="v42 · e2d1223 · 2026-12-31">cargando…</div>
+           data-version="v43 · 077e378 · 2026-12-31">cargando…</div>
       <button class="btn-act" id="btn-act" title="Actualizar ahora" aria-label="Actualizar ahora">Actualizar ahora</button>
       <button class="btn-instalar" id="btn-instalar" type="button" title="Instalar la app" aria-label="Instalar la app" hidden>Instalar app</button>
       <a class="salir" id="salir" href="/salir" hidden>Salir</a>
@@ -12825,8 +12825,8 @@ window.REGISTRO = {};
       },
       {
         id: "OBJ 4",
-        objetivo: "Aumentar el alcance en cada red social teniendo un promedio de 20% durante el año mediante contenido optimizado y estrategias de publicidad.",
-        kpi: "% de crecimiento del alcance por red.",
+        objetivo: "Aumentar al menos 20% el alcance anual en Facebook, Instagram y TikTok, evaluando el crecimiento de cada red social por separado.",
+        kpi: "Crecimiento anual del alcance por red social.",
         tablas: [{
           titulo: "Alcance por red social",
           columnas: ["Mes", "Facebook · alcance", "Facebook · variación", "Facebook · %", "Instagram · alcance", "Instagram · variación", "Instagram · %", "TikTok · alcance", "TikTok · variación", "TikTok · %"],
@@ -13238,14 +13238,10 @@ window.REGISTRO = {};
         objetivos: [
           {persistId:"ep1",id:"Ejecución · 1",objetivo:"Reducir el costo de construcción por metro cuadrado en un 10%.",kpi:"Reducción del costo por m²",meta:10,unidad:"percent",modo:"min",resultado:null},
           {persistId:"ep2",id:"Ejecución · 2",objetivo:"Lograr un cumplimiento del cronograma en un 95%.",kpi:"Cumplimiento del cronograma",meta:95,unidad:"percent",modo:"min",resultado:null},
-          {persistId:"ep3",id:"Ejecución · 3",objetivo:"Mejorar la eficiencia en el uso de materiales, personal y maquinaria en un 12%.",kpi:"Mejora de eficiencia de recursos",meta:12,unidad:"percent",modo:"min",resultado:null},
-          {persistId:"ep4",id:"Ejecución · 4",objetivo:"Reducir el número total de reclamos a un máximo de 10.",kpi:"Número de reclamos",meta:10,unidad:"cantidad",modo:"limite",resultado:null},
-          {persistId:"ep5",id:"Ejecución · 5",objetivo:"Mantener el porcentaje de retrabajo por debajo del 5%.",kpi:"Porcentaje de retrabajo",meta:5,unidad:"percent",modo:"limite",resultado:null},
-          {persistId:"ep6",id:"Ejecución · 6",objetivo:"Mantener el cumplimiento del presupuesto en un 95%.",kpi:"Cumplimiento del presupuesto",meta:95,unidad:"percent",modo:"min",resultado:null},
-          {persistId:"ep7",id:"Ejecución · 7",objetivo:"Reducir progresivamente las incidencias hasta alcanzar una disminución total del 50%.",kpi:"Reducción de incidencias",meta:50,unidad:"percent",modo:"min",resultado:null},
-          {persistId:"ep8",id:"Ejecución · 8",objetivo:"Reducir el desperdicio de materiales en un 3%.",kpi:"Reducción del desperdicio",meta:3,unidad:"percent",modo:"min",resultado:null},
-          {persistId:"ep9",id:"Ejecución · 9",objetivo:"Incrementar el rendimiento de maquinaria en un 5%.",kpi:"Incremento del rendimiento",meta:5,unidad:"percent",modo:"min",resultado:null},
-          {persistId:"ep10",id:"Ejecución · 10",objetivo:"Reducir los defectos en la construcción en un 10%.",kpi:"Reducción de defectos",meta:10,unidad:"percent",modo:"min",resultado:null}
+          {persistId:"ep4",id:"Ejecución · 3",objetivo:"Reducir el número total de reclamos a un máximo de 10.",kpi:"Número de reclamos",meta:10,unidad:"cantidad",modo:"limite",resultado:null},
+          {persistId:"ep5",id:"Ejecución · 4",objetivo:"Mantener el porcentaje de retrabajo por debajo del 5%.",kpi:"Porcentaje de retrabajo",meta:5,unidad:"percent",modo:"limite",resultado:null},
+          {persistId:"ep6",id:"Ejecución · 5",objetivo:"Mantener el cumplimiento del presupuesto en un 95%.",kpi:"Cumplimiento del presupuesto",meta:95,unidad:"percent",modo:"min",resultado:null},
+          {persistId:"ep8",id:"Ejecución · 6",objetivo:"Reducir el desperdicio de materiales en un 3%.",kpi:"Reducción del desperdicio",meta:3,unidad:"percent",modo:"min",resultado:null}
         ]
       },
       {
@@ -13281,7 +13277,6 @@ window.REGISTRO = {};
         nombre: "I+D",
         objetivos: [
           {persistId:"id1",id:"I+D · 1",objetivo:"Alcanzar un total de 10 capacitaciones a finales del 2026.",kpi:"Capacitaciones",meta:10,unidad:"cantidad",modo:"min",resultado:null},
-          {persistId:"id1crecimiento",id:"I+D · 1",objetivo:"Incrementar en un 30% el número de capacitaciones.",kpi:"Incremento de capacitaciones",meta:30,unidad:"percent",modo:"min",resultado:null},
           {persistId:"id2",id:"I+D · 2",objetivo:"Alcanzar un índice de clima laboral del 80%.",kpi:"Índice de clima laboral",meta:80,unidad:"percent",modo:"min",resultado:null},
           {persistId:"id3",id:"I+D · 3",objetivo:"Aumentar de manera progresiva en un 70% el nivel de adopción digital durante el año.",kpi:"Incremento de adopción digital",meta:70,unidad:"percent",modo:"min",resultado:null}
         ]
@@ -13312,6 +13307,29 @@ window.REGISTRO = {};
       var n = Number(s);
       return Number.isFinite(n) ? n : null;
     },
+    indiceMes: function (valor) {
+      var texto = String(valor === null || valor === undefined ? "" : valor).trim();
+      var fecha = /^(\d{4})-(\d{1,2})/.exec(texto);
+      if (fecha) {
+        var mesFecha = Number(fecha[2]);
+        return Number(fecha[1]) === 2026 && mesFecha >= 1 && mesFecha <= 12 ?
+          mesFecha - 1 : -1;
+      }
+      var numerico = /^(\d{1,2})(?:\/(\d{2}|\d{4}))?$/.exec(texto);
+      if (numerico) {
+        var mesNumerico = Number(numerico[1]);
+        var anioNumerico = numerico[2] ?
+          (numerico[2].length === 2 ? "20" + numerico[2] : numerico[2]) : "2026";
+        return anioNumerico === "2026" && mesNumerico >= 1 && mesNumerico <= 12 ?
+          mesNumerico - 1 : -1;
+      }
+      var normalizado = texto.toLowerCase().normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+      var meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio",
+        "julio", "agosto", "setiembre", "octubre", "noviembre", "diciembre"];
+      if (normalizado === "septiembre") normalizado = "setiembre";
+      return meses.indexOf(normalizado);
+    },
     formato: function (valor, tipo, escala) {
       var n = this.numero(valor);
       if (n === null) return "—";
@@ -13328,6 +13346,16 @@ window.REGISTRO = {};
       return new Intl.NumberFormat("es-PE", {
         maximumFractionDigits: Number.isInteger(n) ? 0 : 2
       }).format(n);
+    },
+    formatoMeta: function (valor, tipo) {
+      var n = this.numero(valor);
+      if (n === null) return "—";
+      var entero = new Intl.NumberFormat("es-PE", {
+        minimumFractionDigits: 0, maximumFractionDigits: 0
+      });
+      if (tipo === "percent") return entero.format(n) + "%";
+      if (tipo === "dinero") return "S/ " + entero.format(n);
+      return entero.format(n);
     },
     buscarObjetivo: function (pid) {
       var hallado = null;
@@ -13346,7 +13374,8 @@ window.REGISTRO = {};
       if (!o) return;
       var tabla = Number(partes[1]), fila = Number(partes[2]), columna = Number(partes[3]);
       if (tabla === 0) {
-        if (fila === 0 && columna === 0) o.meta = valor;
+        if (fila === 0 && columna === 0)
+          o.meta = valor === null || valor === undefined ? null : Math.round(Number(valor));
         if (fila === 0 && columna === 1) o.resultado = valor;
         return;
       }
@@ -13361,7 +13390,8 @@ window.REGISTRO = {};
       })[0];
       var formulas = t.formulas || [];
       t.filas.forEach(function (fila) {
-        if (String(fila[0]).toUpperCase() === "TOTAL") return;
+        if (String(fila[0]).toUpperCase() === "TOTAL" ||
+            String(fila[0]).toUpperCase() === "BASE 2025") return;
         formulas.forEach(function (f) {
           var valores = f.from.map(function (i) { return self.numero(fila[i]); });
           if (valores.some(function (v) { return v === null; })) {
@@ -13380,7 +13410,8 @@ window.REGISTRO = {};
         if (i === 0 || (t.porcentajes || []).indexOf(i) >= 0 ||
             /promedio|%|variaci[oó]n|crecimiento|seguidores/i.test(col)) return;
         var valores = t.filas.filter(function (f) {
-          return String(f[0]).toUpperCase() !== "TOTAL";
+          return String(f[0]).toUpperCase() !== "TOTAL" &&
+            String(f[0]).toUpperCase() !== "BASE 2025";
         }).map(function (f) { return self.numero(f[i]); }).filter(function (v) {
           return v !== null;
         });
@@ -13389,7 +13420,8 @@ window.REGISTRO = {};
       formulas.forEach(function (f) {
         if (f.total === "sumRows") {
           var partes = t.filas.filter(function (fila) {
-            return String(fila[0]).toUpperCase() !== "TOTAL";
+            return String(fila[0]).toUpperCase() !== "TOTAL" &&
+              String(fila[0]).toUpperCase() !== "BASE 2025";
           }).map(function (fila) { return self.numero(fila[f.col]); }).filter(function (v) {
             return v !== null;
           });
@@ -13522,10 +13554,10 @@ window.REGISTRO = {};
       filas.forEach(function (fila) {
         var fecha = /^(\d{4})-(\d{1,2})/.exec(String(fila.fecha || ""));
         if (!fecha) return;
-        fechasValidas++;
         var mes = Number(fecha[2]);
-        if (Number(fecha[1]) === 2026 && mes >= 1 && mes <= 12 &&
-            String(fila.tipo || "").trim().toLowerCase() === "reclamo") {
+        if (Number(fecha[1]) !== 2026 || mes < 1 || mes > 12) return;
+        fechasValidas++;
+        if (String(fila.tipo || "").trim().toLowerCase() === "reclamo") {
           valores[mes - 1]++;
         }
       });
@@ -13659,8 +13691,7 @@ window.REGISTRO = {};
           {nombre: "Instagram · alcance", col: 4},
           {nombre: "TikTok · alcance", col: 7}
         ],
-        axionKpis: [{codigo: "I6", nombre: "AXION · alcance total", tipo: "cantidad"}],
-        nota: "Volumen mensual de alcance; la tabla no proporciona una base homogénea para evaluar el crecimiento porcentual."
+        nota: "El gráfico compara el alcance mensual por red; la tabla de resultados muestra el crecimiento anual individual contra la base 2025."
       });
       ["mkt5", "mkt6", "mkt7"].forEach(function (pid, ix) {
         vincular(pid, {
@@ -13839,12 +13870,40 @@ window.REGISTRO = {};
             "AXION I3 registra " + self.formato(totalAxion, "cantidad") +
             " campañas en los meses cargados. La reducción porcentual se conserva del Excel y no está normalizada por proyecto.";
         } else if (i === 3) {
-          var alcanceAxion = self.marketingKpi(D, "I6");
-          var totalAlcance = self.numero(alcanceAxion && alcanceAxion.valor);
-          if (totalAlcance !== null) o.notaDato =
-            "AXION I6 registra un alcance total de " +
-            self.formato(totalAlcance, "cantidad") +
-            " en los meses cargados; no identifica audiencia de 25–44 años ni es una medición de recordación.";
+          var tablaAlcance = o.tablas[0];
+          var baseAlcance = tablaAlcance.filas.filter(function (f) {
+            return String(f[0]).toUpperCase() === "BASE 2025";
+          })[0];
+          var mesesAlcance = tablaAlcance.filas.filter(function (f) {
+            return self.indiceMes(f[0]) >= 0;
+          });
+          o.alcanceRedes = [
+            {nombre: "Facebook", base: self.numero(baseAlcance && baseAlcance[1]),
+              col: 1},
+            {nombre: "Instagram", base: self.numero(baseAlcance && baseAlcance[4]),
+              col: 4},
+            {nombre: "TikTok", base: self.numero(baseAlcance && baseAlcance[7]),
+              col: 7}
+          ].map(function (red) {
+            var valores = mesesAlcance.map(function (fila) {
+              return self.numero(fila[red.col]);
+            });
+            red.mesesConDato = valores.filter(function (valor) {
+              return valor !== null;
+            }).length;
+            red.actual = red.mesesConDato === 12 ?
+              valores.reduce(function (a, b) { return a + b; }, 0) : null;
+            red.resultado = red.base !== null && red.base !== 0 &&
+              red.actual !== null ?
+              (red.actual - red.base) / red.base * 100 : null;
+            delete red.col;
+            return red;
+          });
+          o.resultado = null;
+          o.resultadoCalculado = true;
+          o.compararMeta = false;
+          o.resultadoEtiqueta = "Crecimiento por red social";
+          o.notaDato = "Cada red se evalúa por separado: variación del alcance anual total contra la base 2025. La meta de 20% aplica individualmente a Facebook, Instagram y TikTok.";
         } else if (i >= 4 && i <= 6) {
           var seguidores = o.tablas[0].filas.filter(function (f) {
             return String(f[0]).toUpperCase() !== "TOTAL" &&
@@ -13941,15 +14000,6 @@ window.REGISTRO = {};
       });
       this.seccionesExtra.forEach(function (area) {
         area.objetivos.forEach(function (o) {
-          if (o.persistId === "ep4") {
-            var reclamos = self.serieReclamos(D);
-            o.resultado = reclamos ?
-              reclamos.valores.reduce(function (a, b) { return a + b; }, 0) : null;
-            o.resultadoCalculado = true;
-            o.notaDato = reclamos ?
-              "Reclamos registrados durante 2026, agrupados por fecha de registro AXION; no incluye otros tipos de incidencia." :
-              "AXION no proporciona registros con fecha utilizable; se muestra sin dato, no como cero.";
-          }
           if (o.persistId === "vleads") {
             var total = 0, asesores = 0;
             [1, 2, 3, 4, 5].forEach(function (col) {
@@ -14008,30 +14058,6 @@ window.REGISTRO = {};
             o.compararMeta = false;
             o.resultadoEtiqueta = "Crecimiento de ventas (proxy)";
           }
-          if (o.persistId === "log2") {
-            var proveedores = self.serieDesdeIndicador(D, "N° de proveedores nuevos");
-            var altas = proveedores ? proveedores.valores.filter(function (v) {
-              return v !== null;
-            }) : [];
-            o.resultado = altas.length ? altas.reduce(function (a, b) {
-              return a + b;
-            }, 0) : null;
-            o.resultadoCalculado = true;
-            o.compararMeta = false;
-            o.resultadoEtiqueta = "Altas registradas en AXION";
-            o.notaDato = "Referencia del cockpit: proveedores registrados en AXION. No confirma que sean locales ni que exista una alianza estratégica.";
-          }
-          if (o.persistId === "gp3") {
-            var avance = self.serieDesdeIndicador(D, "Avance promedio de obra");
-            var avances = avance ? avance.valores.filter(function (v) {
-              return v !== null;
-            }) : [];
-            o.resultado = avances.length ? avances[avances.length - 1] : null;
-            o.resultadoCalculado = true;
-            o.compararMeta = false;
-            o.resultadoEtiqueta = "Avance promedio AXION";
-            o.notaDato = "Referencia: avance físico promedio de las obras en ejecución, actualizado manualmente en AXION; no equivale al porcentaje de proyectos culminados.";
-          }
           if (o.persistId === "afc1") {
             var serieMora = self.serieDesdeIndicador(D, "Morosidad de la cartera");
             var moraDatos = serieMora ? serieMora.valores.filter(function (v) {
@@ -14066,7 +14092,7 @@ window.REGISTRO = {};
         if (valor === null) return 0;
         return Math.max(0, Math.min(100, Math.abs(valor) / escala * 100));
       };
-      var datoMeta = meta === null ? "Meta no definida" : this.formato(meta, tipo);
+      var datoMeta = meta === null ? "Meta no definida" : this.formatoMeta(meta, tipo);
       var datoResultado = resultado === null ? "Sin dato registrado" :
         this.formato(resultado, tipo);
       var metaBarra = meta === null ? "" :
@@ -14088,14 +14114,7 @@ window.REGISTRO = {};
     },
     renderGraficoMensual: function (o, D) {
       var datos = this.datosGraficoMensual(o, D);
-      if (!datos) {
-        datos = {
-          periodos: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-            "Julio", "Agosto", "Setiembre", "Octubre", "Noviembre", "Diciembre"],
-          series: [],
-          nota: "No hay una serie mensual comparable para este objetivo en las fuentes disponibles del cockpit."
-        };
-      }
+      if (!datos) return "";
       var periodos = datos.periodos || [], series = datos.series || [];
       var todos = [];
       series.forEach(function (serie) {
@@ -14104,6 +14123,7 @@ window.REGISTRO = {};
             todos.push(Number(valor));
         });
       });
+      if (!todos.length) return "";
       var minimo = todos.length ? Math.min.apply(Math, todos) : 0;
       var maximo = todos.length ? Math.max.apply(Math, todos) : 0;
       var positivo = Math.max(0, maximo), negativo = Math.max(0, -minimo);
@@ -14142,9 +14162,11 @@ window.REGISTRO = {};
         }, this);
         var etiqueta = String(periodo);
         var corta = etiqueta.length > 7 ? etiqueta.slice(0, 3) : etiqueta;
-        html += '<div class="objetivo-mes"><div class="objetivo-barras-mes">' +
-          barras + '</div><span title="' + esc(etiqueta) + '">' + esc(corta) +
-          '</span></div>';
+        html += '<button type="button" class="objetivo-mes" data-objetivo-mes="' +
+          esc(o.persistId) + '" data-mes-index="' + pi + '" aria-label="Ver detalle de ' +
+          esc(etiqueta) + '"><span class="objetivo-barras-mes">' + barras +
+          '</span><span class="objetivo-mes-etiqueta" title="' + esc(etiqueta) +
+          '">' + esc(corta) + '</span></button>';
       }, this);
       html += '</div></div>';
       if (!todos.length) html += '<p class="objetivo-grafico-sin-dato">Sin datos mensuales registrados.</p>';
@@ -14155,15 +14177,18 @@ window.REGISTRO = {};
       var clave = this.clave(o, 0, 0, campo === "meta" ? 0 : 1);
       var tipo = o.unidad || "cantidad";
       var display = valor === null || valor === undefined ? "" :
-        ((tipo === "dinero" || tipo === "percent") ?
-          Number(valor).toFixed(2) : String(valor));
+        (campo === "meta" ? String(Math.round(Number(valor))) :
+          ((tipo === "dinero" || tipo === "percent") ?
+            Number(valor).toFixed(2) : String(valor)));
       if (this.puedeEditar && !(campo === "resultado" &&
           (o.syncFrom || o.resultadoCalculado))) {
-        return '<input class="objetivo-cifra" type="number" step="any" value="' +
+        return '<input class="objetivo-cifra" type="number" step="' +
+          (campo === "meta" ? "1" : "any") + '" value="' +
           esc(display) + '" data-objetivo-celda="' + esc(clave) +
           '" data-escala="1" aria-label="' + esc(campo === "meta" ? "Editar meta" : "Editar resultado") + '">';
       }
-      return '<span>' + esc(this.formato(valor, tipo)) + '</span>';
+      return '<span>' + esc(campo === "meta" ?
+        this.formatoMeta(valor, tipo) : this.formato(valor, tipo)) + '</span>';
     },
     renderTabla: function (o, t, tabla) {
       var self = this, baseTabla = tabla + 1;
@@ -14200,6 +14225,10 @@ window.REGISTRO = {};
             h += '<input class="objetivo-cifra" type="number" step="any" value="' +
               esc(entrada) + '" data-objetivo-celda="' + esc(key) +
               '" data-escala="' + escala + '" aria-label="Editar ' + esc(headers[ci] || "valor") + '">';
+          } else if (ci === 0 && !esTotal && self.indiceMes(valor) >= 0) {
+            h += '<button type="button" class="objetivo-mes-enlace" data-objetivo-mes="' +
+              esc(o.persistId) + '" data-mes-index="' + self.indiceMes(valor) +
+              '" aria-label="Ver detalle de ' + esc(valor) + '">' + esc(mostrado) + '</button>';
           } else {
             h += esc(mostrado);
           }
@@ -14211,12 +14240,218 @@ window.REGISTRO = {};
       if (t.nota) h += '<p class="objetivo-nota-dato">' + esc(t.nota) + '</p>';
       return h;
     },
+    renderTablaSoloLectura: function (t) {
+      var self = this, headers = t.columnas || [];
+      var html = '<h4 class="persp">' + esc(t.titulo || "Detalle mensual") +
+        '</h4><div class="envoltura-tabla"><table class="datos"><thead><tr>';
+      headers.forEach(function (col, i) {
+        var numerica = (t.monedas || []).indexOf(i) >= 0 ||
+          (t.porcentajes || []).indexOf(i) >= 0 ||
+          t.filas.some(function (fila) { return self.numero(fila[i]) !== null; });
+        html += '<th' + (numerica ? ' class="num"' : '') + '>' + esc(col) + '</th>';
+      });
+      html += '</tr></thead><tbody>';
+      (t.filas || []).forEach(function (fila) {
+        var total = String(fila[0]).toUpperCase() === "TOTAL";
+        html += '<tr' + (total ? ' class="total"' : '') + '>';
+        fila.forEach(function (valor, i) {
+          var tipo = (t.monedas || []).indexOf(i) >= 0 ||
+            /inversi[oó]n/i.test(t.titulo || "") ? "dinero" :
+            ((t.porcentajes || []).indexOf(i) >= 0 ||
+              /%/.test(headers[i] || "") ? "percent" : "cantidad");
+          var numero = self.numero(valor);
+          var mostrado = numero === null ?
+            (valor === null || valor === undefined || valor === "" ? "—" : valor) :
+            self.formato(numero, tipo, tipo === "percent" ? 100 : 1);
+          html += '<td' + (numero !== null ? ' class="num"' : '') + '>' +
+            esc(mostrado) + '</td>';
+        });
+        html += '</tr>';
+      });
+      html += '</tbody></table></div>';
+      if (t.nota) html += '<p class="objetivo-nota-dato">' + esc(t.nota) + '</p>';
+      return html;
+    },
+    renderAlcanceRedesTabla: function (o) {
+      var self = this;
+      var html = '<h4 class="persp">Evaluación anual por red social</h4>' +
+        '<div class="envoltura-tabla"><table class="datos"><thead><tr>' +
+        '<th>Red</th><th class="num">Meta 2026</th><th class="num">Crecimiento anual</th>' +
+        '<th>Estado</th></tr></thead><tbody>';
+      (o.alcanceRedes || []).forEach(function (red) {
+        var meta = self.formatoMeta(o.meta, "percent");
+        var resultado = red.resultado === null ?
+          (red.mesesConDato ? "Sin dato anual" : "Sin dato") :
+          self.formato(red.resultado, "percent");
+        var estado = red.resultado === null ?
+          (red.mesesConDato ? red.mesesConDato + "/12 meses" : "Sin dato") :
+          (red.resultado >= self.numero(o.meta) ? "Meta alcanzada" : "En progreso");
+        html += '<tr><td>' + esc(red.nombre) + '</td><td class="num">' +
+          esc(meta) + '</td><td class="num">' + esc(resultado) +
+          '</td><td>' + esc(estado) + '</td></tr>';
+      });
+      return html + '</tbody></table></div>';
+    },
+    renderRedesResumen: function (o) {
+      var self = this;
+      return '<div class="objetivo-redes-resumen" aria-label="Resultados separados por red social">' +
+        (o.alcanceRedes || []).map(function (red) {
+          return '<div class="objetivo-red-resumen"><span>' + esc(red.nombre) +
+            '</span><strong>' + esc(red.resultado === null ?
+              (red.mesesConDato ? "Datos parciales" : "Sin dato") :
+              self.formato(red.resultado, "percent")) + '</strong><small>Meta: ' +
+            esc(self.formatoMeta(o.meta, "percent")) + ' · ' +
+            red.mesesConDato + '/12 meses</small></div>';
+        }).join("") + '</div>';
+    },
+    contenidoVentana: function (o, tipo) {
+      var self = this;
+      if (tipo === "graficos") {
+        var html = o.alcanceRedes ? this.renderAlcanceRedesTabla(o) :
+          this.renderGrafico(o);
+        if (o.alcanceRedes)
+          html += '<h4 class="persp">Evolución mensual del alcance</h4>';
+        return html + this.renderGraficoMensual(o, this.datosCockpit);
+      }
+      var tablas = (o.tablas || []).map(function (tabla, i) {
+        return self.renderTabla(o, tabla, i);
+      }).join("");
+      if (o.alcanceRedes) tablas = this.renderAlcanceRedesTabla(o) + tablas;
+      return tablas || '<p class="objetivo-sin-detalle">No hay tablas registradas para este objetivo.</p>';
+    },
+    mostrarVentana: function (persistId, tipo) {
+      var o = this.buscarObjetivo(persistId);
+      var dialogo = document.getElementById("objetivos-ventana");
+      if (!o || !dialogo) return;
+      dialogo.setAttribute("data-objetivo-id", persistId);
+      dialogo.setAttribute("data-vista", tipo);
+      dialogo.querySelector("#objetivos-ventana-titulo").textContent =
+        (tipo === "graficos" ? "Gráficos · " : "Tablas · ") + o.objetivo;
+      dialogo.querySelector("[data-objetivo-ventana-contenido]").innerHTML =
+        this.contenidoVentana(o, tipo);
+      if (!dialogo.open) dialogo.showModal();
+    },
+    contenidoDetalleMes: function (o, indice, D, vista) {
+      var self = this;
+      var nombres = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+        "Julio", "Agosto", "Setiembre", "Octubre", "Noviembre", "Diciembre"];
+      if (!o || indice < 0 || indice >= nombres.length) return "";
+      D = D || this.datosCockpit;
+      var mes = nombres[indice], config = o.graficoMes || {}, fuente = o;
+      if (config.fuenteId) {
+        fuente = this.objetivos.filter(function (candidato) {
+          return candidato.id === config.fuenteId;
+        })[0] || o;
+      }
+      var html = '<button type="button" class="objetivo-ventana-volver" data-objetivo-volver>' +
+        'Volver a ' + (vista === "tablas" ?
+          "las tablas" : "los gráficos") + '</button><h3>Desglose de ' +
+        esc(mes) + ' 2026</h3>';
+      var filasEncontradas = 0;
+      if (fuente.id === "OBJ 4" && fuente.tablas && fuente.tablas[0]) {
+        var tablaAlcance = fuente.tablas[0];
+        var filaAlcance = (tablaAlcance.filas || []).filter(function (fila) {
+          return this.indiceMes(fila[0]) === indice;
+        }, this)[0];
+        if (filaAlcance) {
+          var redes = [
+            {nombre: "Facebook", alcance: 1, variacion: 2, porcentaje: 3},
+            {nombre: "Instagram", alcance: 4, variacion: 5, porcentaje: 6},
+            {nombre: "TikTok", alcance: 7, variacion: 8, porcentaje: 9}
+          ];
+          html += this.renderTablaSoloLectura({
+            titulo: "Alcance mensual por red · " + mes,
+            columnas: ["Red social", "Alcance", "Variación", "Variación registrada"],
+            porcentajes: [3],
+            filas: redes.map(function (red) {
+              return [red.nombre, filaAlcance[red.alcance],
+                filaAlcance[red.variacion], filaAlcance[red.porcentaje]];
+            }),
+            nota: "Variaciones y porcentajes se muestran como figuran en el seguimiento. La evaluación anual se calcula aparte contra la base 2025."
+          });
+          filasEncontradas++;
+        }
+      } else {
+        (fuente.tablas || []).forEach(function (tabla) {
+          var filas = (tabla.filas || []).filter(function (fila) {
+            return this.indiceMes(fila[0]) === indice;
+          }, this);
+          if (!filas.length) return;
+          filasEncontradas += filas.length;
+          html += this.renderTablaSoloLectura({
+            titulo: tabla.titulo + " · " + mes,
+            columnas: tabla.columnas,
+            porcentajes: tabla.porcentajes,
+            monedas: tabla.monedas,
+            filas: filas,
+            nota: tabla.nota
+          });
+        }, this);
+      }
+
+      if (config.reclamos && D && Array.isArray(D.incidentes)) {
+        var incidenciasMes = D.incidentes.filter(function (fila) {
+          var fecha = /^(\d{4})-(\d{1,2})/.exec(String(fila.fecha || ""));
+          return fecha && Number(fecha[1]) === 2026 &&
+            Number(fecha[2]) === indice + 1 &&
+            String(fila.tipo || "").trim().toLowerCase() === "reclamo";
+        });
+        if (incidenciasMes.length) {
+          filasEncontradas += incidenciasMes.length;
+          html += this.renderTablaSoloLectura({
+            titulo: "Reclamos registrados · " + mes,
+            columnas: ["Fecha", "Proyecto", "Tipo", "Incidencia", "Estado", "Detalle"],
+            filas: incidenciasMes.map(function (fila) {
+              return [fila.fecha, fila.proyecto_declarado, fila.tipo,
+                fila.incidencia, fila.estado, fila.descripcion];
+            })
+          });
+        }
+      }
+
+      var serie = this.datosGraficoMensual(o, D);
+      var series = serie && serie.series || [];
+      var valoresSerie = series.map(function (s) {
+        var valor = s.valores && s.valores[indice];
+        return valor === null || valor === undefined ? null :
+          {nombre: s.nombre, valor: valor, tipo: s.tipo || "cantidad",
+            escala: s.escala || 1};
+      }).filter(function (s) { return s !== null; });
+      if (valoresSerie.length && (!filasEncontradas || config.preferirAxion)) {
+        html += this.renderTablaSoloLectura({
+          titulo: "Valores de la serie mensual · " + mes,
+          columnas: ["Indicador", "Valor"],
+          filas: valoresSerie.map(function (s) {
+            var valor = s.tipo === "percent" ?
+              self.formato(s.valor, "percent", s.escala) :
+              self.formato(s.valor * s.escala, s.tipo);
+            return [s.nombre, valor];
+          })
+        });
+      }
+      if (!filasEncontradas && !valoresSerie.length)
+        html += '<p class="objetivo-sin-detalle">No hay desglose registrado para ' +
+          esc(mes) + '.</p>';
+      return html;
+    },
+    mostrarDetalleMes: function (persistId, indice) {
+      var o = this.buscarObjetivo(persistId);
+      var dialogo = document.getElementById("objetivos-ventana");
+      if (!o || !dialogo) return;
+      dialogo.querySelector("[data-objetivo-ventana-contenido]").innerHTML =
+        this.contenidoDetalleMes(o, indice, this.datosCockpit,
+          dialogo.getAttribute("data-vista"));
+    },
     renderObjetivo: function (o, grupo) {
-      var self = this, h = '<div class="tarjeta"><span class="overline">' +
+      var h = '<div class="tarjeta"><span class="overline">' +
         esc(o.id) + ' · ' + esc(grupo.nombre) + '</span><h3>' +
         esc(o.objetivo) + '</h3>';
       if (o.kpi) h += '<p class="mas"><b>KPI:</b> ' + esc(o.kpi) + '</p>';
-      if (o.unidad) {
+      if (o.alcanceRedes) {
+        h += '<div class="objetivo-meta-redes"><span>Meta individual por red</span>' +
+          this.renderMeta(o, "meta", o.meta, 0) + '</div>' +
+          this.renderRedesResumen(o);
+      } else if (o.unidad) {
         var avance = this.progreso(o);
         h += '<div class="objetivo-metas"><label><span>Meta 2026</span>' +
           this.renderMeta(o, "meta", o.meta, 0) + '</label><label><span>' +
@@ -14225,13 +14460,15 @@ window.REGISTRO = {};
           (avance === null ? "—" : esc(this.formato(avance, "percent"))) +
           '</strong></div></div>';
       }
-      h += this.renderGrafico(o);
       if (o.notaDato) h += '<p class="objetivo-nota-dato">Nota del resultado: ' +
         esc(o.notaDato) + '</p>';
-      h += this.renderGraficoMensual(o, this.datosCockpit);
-      (o.tablas || []).forEach(function (t, ti) {
-        h += self.renderTabla(o, t, ti);
-      });
+      h += '<div class="objetivo-acciones"><button type="button" class="objetivo-accion" ' +
+        'data-objetivo-popup="graficos" data-objetivo-id="' + esc(o.persistId) +
+        '" aria-haspopup="dialog">Ver gráficos</button>';
+      if ((o.tablas || []).length) h += '<button type="button" class="objetivo-accion" ' +
+        'data-objetivo-popup="tablas" data-objetivo-id="' + esc(o.persistId) +
+        '" aria-haspopup="dialog">Ver tablas</button>';
+      h += '</div>';
       return h + '</div>';
     },
     pintar: function (M, D) {
@@ -14256,7 +14493,37 @@ window.REGISTRO = {};
           (this.cargado ? (this.puedeEditar ? "Ediciones compartidas habilitadas." :
             "Vista de solo lectura.") : ""))) + '</p>';
       activo.objetivos.forEach(function (o) { h += this.renderObjetivo(o, activo); }, this);
-      return h + '</div>';
+      h += '</div><dialog class="objetivo-ventana" id="objetivos-ventana" ' +
+        'aria-labelledby="objetivos-ventana-titulo"><div class="objetivo-ventana-cab">' +
+        '<h2 id="objetivos-ventana-titulo"></h2><button type="button" ' +
+        'class="objetivo-ventana-cerrar" data-objetivo-ventana-cerrar aria-label="Cerrar ventana">×</button>' +
+        '</div><div class="objetivo-ventana-contenido" data-objetivo-ventana-contenido></div></dialog>';
+      return h;
+    },
+    guardarCelda: function (input) {
+      var valor = input.value === "" ? null : Number(input.value);
+      if (valor !== null && !Number.isFinite(valor)) {
+        this.estadoGuardado = "El valor ingresado no es válido.";
+        window.pintar();
+        return;
+      }
+      var clave = input.getAttribute("data-objetivo-celda");
+      var partes = clave.split(":");
+      var escala = Number(input.getAttribute("data-escala") || "1");
+      var guardado = valor === null ? null : valor / escala;
+      if (partes[1] === "0" && partes[2] === "0" && partes[3] === "0" &&
+          guardado !== null) guardado = Math.round(guardado);
+      this.aplicarCambio(clave, guardado);
+      this.cambios[clave] = guardado;
+      this.cambiosPendientes[clave] = guardado;
+      this.estadoGuardado = "Guardando ediciones compartidas…";
+      this.recalcular();
+      window.pintar();
+      if (this.temporizadorGuardado) clearTimeout(this.temporizadorGuardado);
+      var self = this;
+      this.temporizadorGuardado = setTimeout(function () {
+        self.guardarCambios();
+      }, 350);
     },
     conectar: function () {
       var self = this;
@@ -14293,27 +14560,43 @@ window.REGISTRO = {};
           window.pintar();
         });
       });
-      document.querySelectorAll("[data-objetivo-celda]").forEach(function (input) {
-        input.addEventListener("change", function () {
-          var valor = input.value === "" ? null : Number(input.value);
-          if (valor !== null && !Number.isFinite(valor)) {
-            self.estadoGuardado = "El valor ingresado no es válido.";
-            window.pintar();
-            return;
-          }
-          var clave = input.getAttribute("data-objetivo-celda");
-          var escala = Number(input.getAttribute("data-escala") || "1");
-          var guardado = valor === null ? null : valor / escala;
-          self.aplicarCambio(clave, guardado);
-          self.cambios[clave] = guardado;
-          self.cambiosPendientes[clave] = guardado;
-          self.estadoGuardado = "Guardando ediciones compartidas…";
-          self.recalcular();
-          window.pintar();
-          if (self.temporizadorGuardado) clearTimeout(self.temporizadorGuardado);
-          self.temporizadorGuardado = setTimeout(function () { self.guardarCambios(); }, 350);
+      document.querySelectorAll("[data-objetivo-popup]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          self.mostrarVentana(b.getAttribute("data-objetivo-id"),
+            b.getAttribute("data-objetivo-popup"));
         });
       });
+      document.querySelectorAll("[data-objetivo-celda]").forEach(function (input) {
+        input.addEventListener("change", function () {
+          self.guardarCelda(input);
+        });
+      });
+      var dialogo = document.getElementById("objetivos-ventana");
+      if (dialogo) {
+        var cerrar = dialogo.querySelector("[data-objetivo-ventana-cerrar]");
+        cerrar.addEventListener("click", function () { dialogo.close(); });
+        dialogo.addEventListener("click", function (event) {
+          if (event.target === dialogo) {
+            dialogo.close();
+            return;
+          }
+          var destino = event.target.closest ?
+            event.target.closest("[data-objetivo-mes], [data-objetivo-volver]") : null;
+          if (!destino) return;
+          if (destino.hasAttribute("data-objetivo-volver")) {
+            self.mostrarVentana(dialogo.getAttribute("data-objetivo-id"),
+              dialogo.getAttribute("data-vista"));
+          } else {
+            self.mostrarDetalleMes(destino.getAttribute("data-objetivo-mes"),
+              Number(destino.getAttribute("data-mes-index")));
+          }
+        });
+        dialogo.addEventListener("change", function (event) {
+          var input = event.target;
+          if (input.matches && input.matches("[data-objetivo-celda]"))
+            self.guardarCelda(input);
+        });
+      }
     },
     guardarCambios: function () {
       var self = this;
@@ -18310,6 +18593,6 @@ window.REGISTRO = {};
 })();
 
 </script>
-<script src="cockpit.js?v=1798728016"></script>
+<script src="cockpit.js?v=1798733470"></script>
 </body>
 </html>
