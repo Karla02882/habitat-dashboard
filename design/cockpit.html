@@ -22,7 +22,7 @@
            alt="Habitat Inmobiliaria">
       <div class="hoja-nombre" id="hoja-nombre">Cockpit</div>
       <div class="cabecera-der" id="cab-der"
-           data-version="v45 · 2216cdb · 2026-12-31">cargando…</div>
+           data-version="v46 · 91fb32d · 2026-12-31">cargando…</div>
       <button class="btn-act" id="btn-act" title="Actualizar ahora" aria-label="Actualizar ahora">Actualizar ahora</button>
       <button class="btn-instalar" id="btn-instalar" type="button" title="Instalar la app" aria-label="Instalar la app" hidden>Instalar app</button>
       <a class="salir" id="salir" href="/salir" hidden>Salir</a>
@@ -13677,15 +13677,15 @@ window.REGISTRO = {};
       vincular("mkt1", {
         fuenteId: "OBJ 4", tabla: 0,
         series: [
-          {nombre: "Facebook · alcance (proxy)", col: 1},
-          {nombre: "Instagram · alcance (proxy)", col: 4},
-          {nombre: "TikTok · alcance (proxy)", col: 7}
+          {nombre: "Alcance de Facebook", col: 1},
+          {nombre: "Alcance de Instagram", col: 4},
+          {nombre: "Alcance de TikTok", col: 7}
         ],
         nota: "Alcance total por red como referencia de visibilidad; no identifica público de 25–44 años ni mide recordación de marca."
       });
       vincular("mkt2", {
         tabla: 1, series: [{nombre: "Recompra / clientes distintos", col: 4, tipo: "percent", escala: 100}],
-        nota: "Recompra mensual como proxy; no equivale por sí sola a una medición completa de retención."
+        nota: "La recompra mensual se usa como referencia; no equivale por sí sola a una medición completa de retención."
       });
       vincular("mkt3", {
         tabla: 0, series: [
@@ -13789,7 +13789,7 @@ window.REGISTRO = {};
           {nombre: "Ventas 2025", col: 1, tipo: "dinero"},
           {nombre: "Ventas 2026", col: 2, tipo: "dinero"}
         ],
-        nota: "Proxy basado en ventas de propiedades del Excel; no representa todos los ingresos contables de la empresa."
+        nota: "Estimación basada en ventas de propiedades del Excel; no representa todos los ingresos contables de la empresa."
       });
       vincular("gp3", {
         indicador: ["Avance promedio de obra", "Avance físico promedio de obras"],
@@ -13805,7 +13805,7 @@ window.REGISTRO = {};
       vincular("vfidelizacion", {
         fuenteId: "OBJ 2", tabla: 1,
         series: [{nombre: "Recompra / clientes distintos", col: 4, tipo: "percent", escala: 100}],
-        nota: "Proxy de recompra de Marketing; no es una medición completa de retención."
+        nota: "Indicador de recompra de Marketing; no es una medición completa de retención."
       });
       vincular("log2", {
         indicador: ["N° de proveedores nuevos", "Proveedores nuevos"],
@@ -13863,7 +13863,7 @@ window.REGISTRO = {};
           o.resultado = distintas ? recompra / distintas * 100 : null;
           o.resultadoCalculado = true;
           o.compararMeta = false;
-          o.resultadoEtiqueta = "Recompra (proxy)";
+          o.resultadoEtiqueta = "Recompra de clientes";
         } else if (i === 2) {
           var campanas = o.tablas[0].filas.filter(function (f) {
             return String(f[0]).toUpperCase() === "TOTAL";
@@ -14046,7 +14046,7 @@ window.REGISTRO = {};
           if (o.persistId === "vfidelizacion") {
             o.resultado = self.objetivos[1].resultado;
             o.resultadoCalculado = true;
-            o.notaDato = "Proxy: recompra de clientes sobre clientes distintos, con la serie mensual del seguimiento de Marketing.";
+            o.notaDato = "Indicador de referencia: recompra de clientes sobre clientes distintos, con la serie mensual del seguimiento de Marketing.";
           }
           if (o.persistId === "afc10") {
             var hipotecas = self.serieDesdeIndicador(D, "N° de créditos hipotecarios");
@@ -14064,9 +14064,9 @@ window.REGISTRO = {};
             var crecimientoVentas = self.buscarObjetivo("vcrecimiento");
             o.resultado = crecimientoVentas ? crecimientoVentas.resultado : null;
             o.resultadoCalculado = true;
-            o.notaDato = "Proxy: crecimiento de ventas inmobiliarias del Excel frente a 2025; no sustituye los ingresos contables totales.";
+            o.notaDato = "Estimación del crecimiento de ventas inmobiliarias del Excel frente a 2025; no sustituye los ingresos contables totales.";
             o.compararMeta = false;
-            o.resultadoEtiqueta = "Crecimiento de ventas (proxy)";
+            o.resultadoEtiqueta = "Crecimiento de ventas";
           }
           if (o.persistId === "afc1") {
             var serieMora = self.serieDesdeIndicador(D, "Morosidad de la cartera");
