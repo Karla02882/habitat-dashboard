@@ -10,7 +10,7 @@ function cargarHoja(nombre, datos, periodo) {
   const script = html.match(/<script>([\s\S]*?)<\/script>/);
   assert(script);
   const contexto = {
-    window: {}, D: datos, RS: "", OBRA: "",
+    window: {}, D: datos, RS: "", OBRA: "", refiltro: () => periodo.detalle || "",
     perPartes: () => periodo,
     entraBanco: () => true,
     ordenCuenta: (a, b) => a.localeCompare(b),
@@ -89,5 +89,28 @@ assert.deepStrictEqual(detalle.find(r => r[0] === "2026-12-30").slice(3),
   ["", "", "", "256.49"]);
 const totalDetalle = detalle.filter(r => r[0] === "TOTAL").pop();
 assert.deepStrictEqual(totalDetalle.slice(3), ["21050.00", "21847.44", "0.00", "256.49"]);
+
+const hoyHistorico = cargarHoja("hoy.html", datos, {
+  hist: false, anio: 2027, mes: 1, detalle: "2026-12"
+});
+const saldoHistorico = hoyHistorico.detalle("d-saldo");
+assert(saldoHistorico.includes('value="2026-12" selected'));
+assert(saldoHistorico.includes("Diciembre 2026"));
+assert.deepStrictEqual(filas(saldoHistorico).find(r => r[0] === cuenta),
+  [cuenta, "1909.33", "21050.00", "21847.44", "0.00", "256.49", "855.40"]);
+assert.deepStrictEqual(filas(saldoHistorico).find(r => r[0] === "TOTAL").slice(1),
+  ["1909.33", "21050.00", "21847.44", "0.00", "256.49", "855.40"]);
+const hoyActual = cargarHoja("hoy.html", datos, {
+  hist: false, anio: 2027, mes: 1, detalle: "2027-01"
+});
+assert.deepStrictEqual(filas(hoyActual.detalle("d-saldo")).find(r => r[0] === cuenta),
+  [cuenta, "855.40", "0.00", "0.00", "100.00", "0.00", "955.40"]);
+const cuentaSinApertura = {...actual, ap: null};
+const datosSinApertura = {...datos, control_cuentas: {anio: 2027, cuentas: [cuentaSinApertura]}};
+const hoySinApertura = cargarHoja("hoy.html", datosSinApertura, {detalle: "2027-01"});
+const filaSinApertura = filas(hoySinApertura.detalle("d-saldo"))[1];
+assert(filaSinApertura[0].includes("sin saldo inicial"));
+assert.strictEqual(filaSinApertura[1], "No existe");
+assert.strictEqual(filas(hoySinApertura.detalle("d-saldo")).find(r => r[0] === "TOTAL")[1], "No existe");
 
 console.log("Separación de traspasos: pruebas aprobadas");

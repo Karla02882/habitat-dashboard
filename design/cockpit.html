@@ -86,7 +86,7 @@ window.REGISTRO = {};
     filtros: ["banco"],
 
     ventanas: {
-      "d-saldo": "el filtro de período no mueve esta tabla",
+      "d-saldo": "elige el mes dentro de esta ventana; el período general no la cambia",
       "d-mesmes": "el filtro de período no mueve esta tabla",
       "d-cierre": "la proyección es del AÑO COMPLETO; los filtros de arriba " +
         "no la recortan",
@@ -1516,6 +1516,80 @@ window.REGISTRO = {};
                   "Julio", "Agosto", "Setiembre", "Octubre", "Noviembre", "Diciembre"];
 
       if (id === "d-saldo") {
+        var controlesSaldo = D.control_cuentas || {};
+        var controlesPorAnio = {};
+        Object.keys(controlesSaldo.anteriores || {}).forEach(function (anio) {
+          controlesPorAnio[anio] = controlesSaldo.anteriores[anio];
+        });
+        if (controlesSaldo.anio) controlesPorAnio[String(controlesSaldo.anio)] = controlesSaldo;
+        var periodosSaldo = {};
+        Object.keys(controlesPorAnio).forEach(function (anio) {
+          (controlesPorAnio[anio].cuentas || []).forEach(function (cuenta) {
+            if (!entraBanco(cuenta.cu) || !self._entraRSCuenta(cuenta.cu)) return;
+            (cuenta.meses || []).forEach(function (mes) {
+              if (mes.m >= 1 && mes.m <= 12)
+                periodosSaldo[anio + "-" + ("0" + mes.m).slice(-2)] = true;
+            });
+          });
+        });
+        var periodoSaldo = typeof refiltro === "function" ? refiltro(id) : "";
+        if (!periodosSaldo[periodoSaldo]) periodoSaldo = "";
+        var selectorSaldo = '<div class="refiltro"><label>Mes de la consulta ' +
+          '<select data-refiltra="d-saldo"><option value="">Vista actual</option>';
+        Object.keys(periodosSaldo).sort().reverse().forEach(function (periodo) {
+          selectorSaldo += '<option value="' + esc(periodo) + '"' +
+            (periodo === periodoSaldo ? ' selected' : '') + '>' +
+            esc(MESL[Number(periodo.slice(5))] + " " + periodo.slice(0, 4)) + '</option>';
+        });
+        selectorSaldo += '</select></label></div>';
+        if (periodoSaldo) {
+          var anioSaldo = periodoSaldo.slice(0, 4), mesSaldo = Number(periodoSaldo.slice(5));
+          var colsPeriodo = [{rot: "Cuenta"}, {rot: "Saldo inicial", num: true},
+            {rot: "Ingresos", num: true}, {rot: "Egresos", num: true},
+            {rot: "Traspasos recibidos", num: true}, {rot: "Traspasos enviados", num: true},
+            {rot: "Saldo final", num: true}];
+          var hPeriodo = t + '<i data-modal-ancho="1" hidden></i><h3>El dinero, cuenta por cuenta · ' +
+            esc(MESL[mesSaldo] + " " + anioSaldo) + '</h3>' + selectorSaldo +
+            cabeza(colsPeriodo, "tj-3 cab-fija");
+          var totPeriodo = [0, 0, 0, 0, 0, 0], faltaPeriodo = [false, false, false, false, false, false],
+              nPeriodo = 0;
+          (controlesPorAnio[anioSaldo].cuentas || []).slice().sort(function (a, b) {
+            return ordenCuenta(a.cu, b.cu);
+          }).forEach(function (cuenta) {
+            if (!entraBanco(cuenta.cu) || !self._entraRSCuenta(cuenta.cu)) return;
+            var porMes = {};
+            (cuenta.meses || []).forEach(function (mes) { porMes[mes.m] = mes; });
+            var mes = porMes[mesSaldo];
+            if (!mes) return;
+            var sinApertura = cuenta.ap === null || cuenta.ap === undefined;
+            var inicio = sinApertura ? null : (mesSaldo === 1 ? cuenta.ap :
+              (porMes[mesSaldo - 1] ? porMes[mesSaldo - 1].ax : null));
+            var valores = [inicio, (mes.v || 0) + (mes.tr || 0), mes.s || 0,
+              mes.tr_entrada || 0, mes.tr_salida || 0, mes.ax];
+            var avisos = [];
+            if (sinApertura) avisos.push("sin saldo inicial en AXION · saldo estimado");
+            else if (inicio === null) avisos.push("sin cierre del mes anterior");
+            if (mes.traspasos_sin_tipo) avisos.push("saldo no verificado: traspaso sin sentido");
+            if (mes.dup) avisos.push("cargado dos veces: " + soles(mes.dup));
+            nPeriodo++;
+            hPeriodo += '<tr><td class="obra">' + esc(cuenta.cu || cuenta.banco) +
+              (avisos.length ? '<span class="ob-sub"> ' + esc(avisos.join(" · ")) + '</span>' : '') + '</td>';
+            valores.forEach(function (valor, i) {
+              if (valor !== null && valor !== undefined) totPeriodo[i] += valor;
+              else faltaPeriodo[i] = true;
+              hPeriodo += '<td class="num">' +
+                (valor === null || valor === undefined ? NE : soles(valor)) + '</td>';
+            });
+            hPeriodo += '</tr>';
+          });
+          if (!nPeriodo) return hPeriodo + filaNE(colsPeriodo) + cierra;
+          hPeriodo += '<tr class="total"><td class="obra">TOTAL</td>' +
+            totPeriodo.map(function (valor, i) {
+              return '<td class="num">' + (faltaPeriodo[i] ? NE : soles(valor)) + '</td>';
+            }).join('') +
+            '</tr>';
+          return hPeriodo + cierra;
+        }
         var ROTF = {banco: 'banco', axion: 'AXION · contadora', registro: 'AXION',
                     calculado: 'AXION · calculado', contadora: 'contadora',
                     "axion-inicial": '',
@@ -1542,7 +1616,8 @@ window.REGISTRO = {};
                 " de " + (MESL[Number(this._fechaTope.slice(5, 7))] || "").toLowerCase() : ""),
            m: hoyCorto, num: true}];
         var hS = t + '<i data-modal-ancho="1" hidden></i><h3>El dinero, cuenta por cuenta' +
-          (this._fechaTope ? ' · al ' + esc(this._fechaTope) : '') + '</h3>' + cabeza(colsS, "tj-3 cab-fija");
+          (this._fechaTope ? ' · al ' + esc(this._fechaTope) : '') + '</h3>' +
+          selectorSaldo + cabeza(colsS, "tj-3 cab-fija");
         if (!(this._saldos || []).length) return hS + filaNE(colsS) + cierra;
         var tC = 0, tI = 0, tE = 0, tB = 0, tD = 0, nB = 0, tA = 0;
         this._saldos.forEach(function (x) {
