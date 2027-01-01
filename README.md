@@ -53,11 +53,17 @@ venv/Scripts/python -X utf8 scripts/armar_cockpit.py
 | `TABLERO_CLAVE` | Clave de la cuenta administradora |
 | `TABLERO_USUARIOS` | Otras cuentas, con el formato `usuario:clave:rol`, separadas por coma |
 | `TABLERO_SECRETO` | Secreto para firmar las sesiones |
-| `TABLERO_REFRESCO_MIN` | Minutos entre actualizaciones del tablero (0 lo apaga) |
+| `TABLERO_REFRESCO_MIN` | Intervalo mínimo entre inicios de actualización del tablero (mínimo 1 minuto; 0 lo apaga) |
 | `TABLERO_STOCK_MIN` | Minutos entre lecturas del stock en vivo (0 lo apaga) |
 | `CONTROLES_CADA_HORAS` | Horas entre controles automáticos (0 los apaga) |
 
 Roles disponibles: `admin`, `habitat`, `comercial`, `finanzas`, `obras`, `ventas` y `externo`.
+
+El tablero se actualiza al terminar cada lectura, no de forma instantánea: la
+lectura y los cálculos pueden tardar varios minutos. Si una actualización falla,
+se conserva la última publicada y se reintenta; `/estado` muestra el último error.
+Las fuentes cargadas manualmente, como los cierres de ContaSis, requieren importar
+datos nuevos.
 
 ## Conexiones
 

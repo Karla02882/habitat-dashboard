@@ -121,7 +121,8 @@ def _origen_declarado(sale: pd.DataFrame, v: pd.DataFrame,
     vac = len(v) - len(con_src)
     va = periodo.recortar(v, "date", None)
     con_anio = int((~va["marketing_source"].map(
-        lambda x: not str(x).strip() or str(x).strip().lower() == "nan")).sum())
+        lambda x: not str(x).strip() or str(x).strip().lower() == "nan"
+    ).astype(bool)).sum())
     falta_anio = len(va) - con_anio
     if len(va) and falta_anio == 0:
         motivo = (f"En {periodo.ANIO} está COMPLETO: las {len(va)} ventas del "

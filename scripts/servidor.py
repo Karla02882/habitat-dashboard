@@ -356,7 +356,7 @@ CARPETAS_PERMITIDAS = {
 }
 
 _r = os.getenv("TABLERO_REFRESCO_MIN")
-REFRESCO_MIN = 0 if (_r or "").strip() in ("0", "off", "no") else max(5, int(_r or 30))
+REFRESCO_MIN = 0 if (_r or "").strip() in ("0", "off", "no") else max(1, int(_r or 30))
 
 
 _s = os.getenv("TABLERO_STOCK_MIN")
