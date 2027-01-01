@@ -184,46 +184,69 @@ def _congelados() -> dict:
     return out
 
 
-def control(df) -> dict:
+def control(df, anio: int | None = None, anterior: dict | None = None) -> dict:
     """El cuadro completo. `df` son los movimientos crudos de AXION."""
-    from src import movimientos
+    import pandas as pd
+    from src import movimientos, periodo, reloj
 
+    anio = periodo.ANIO if anio is None else anio
     ap = movimientos.aperturas()
-    adm = _excel_administracion()
-    adm_cmac = _libro_cmac()
-    banco = _banco_externo()
-    foto = _congelados()
+    adm = _excel_administracion() if anio == ANIO else {}
+    adm_cmac = _libro_cmac() if anio == ANIO else {}
+    banco = _banco_externo() if anio == ANIO else {}
+    foto = _congelados() if anio == ANIO else {}
     bhoy = _banco_al_dia()
+    anteriores = {c["cu"]: c for c in (anterior or {}).get("cuentas", [])}
 
     d = df.copy()
     d["cu"] = d["cuenta"].fillna("").astype(str).str.strip().replace("", "SIN BANCO")
     con = d["concepto"].fillna("").astype(str).str.strip().str.upper()
     d["es_saldo"] = d["clase"].eq("presupuesto") & con.str.startswith("SALDO")
-    d = d[d["fecha_n"].dt.year.eq(ANIO)]
+    es_traspaso = d["movimiento"].fillna("").astype(str).str.strip().str.casefold().eq(
+        "movimiento entre cuentas")
+    tipo = d["tipo_movimiento"].fillna("").astype(str).str.strip().str.casefold()
+    d["traspaso_entrada"] = es_traspaso & d["clase"].eq("otro") & tipo.eq("ingreso")
+    d["traspaso_salida"] = es_traspaso & d["clase"].eq("otro") & tipo.eq("egreso")
+    d["traspaso_sin_tipo"] = es_traspaso & d["clase"].eq("otro") & ~tipo.isin(
+        ["ingreso", "egreso"])
+    d = d[d["fecha_n"].dt.year.eq(anio)]
+    hoy = reloj.ahora()
+    if anio == hoy.year:
+        d = d[d["fecha_n"] < pd.Timestamp(hoy.date()) + pd.Timedelta(days=1)]
+    ultimo_mes = hoy.month if anio == hoy.year else 12
+    if d["traspaso_sin_tipo"].any():
+        print(f"  control de cuentas {anio}: {int(d['traspaso_sin_tipo'].sum())} "
+              "traspasos sin tipo Ingreso/Egreso; saldo no verificado")
 
     cuentas = []
-    for cu in sorted(set(d["cu"]) | set(ap)):
+    for cu in sorted(set(d["cu"]) | set(ap) | set(anteriores)):
         meses_ap = ap.get(cu) or {}
-        arranque = meses_ap.get(f"{ANIO}-01")
-        # Sin fila de enero se toma la más vieja: es el arranque que tenga.
-        if arranque is None and meses_ap:
-            arranque = meses_ap[min(meses_ap)]
+        arranque = meses_ap.get(f"{anio}-01")
+        prev = anteriores.get(cu) or {}
+        if (arranque is None and prev.get("ap") is not None and prev.get("meses")
+                and not prev.get("traspasos_sin_tipo")):
+            arranque = prev["meses"][-1]["ax"]
         g = d[d["cu"].eq(cu)]
         saldo = arranque or 0.0
+        sin_tipo_acum = 0
         meses = []
-        for m in range(1, 13):
+        for m in range(1, ultimo_mes + 1):
             gm = g[g["fecha_n"].dt.month.eq(m)]
-            if gm.empty and m > int(d["fecha_n"].dt.month.max() or 1):
-                break
             mov = gm[~gm["es_saldo"]]
             ven = float(mov.loc[mov["clase"].eq("venta"), "monto_n"].sum())
             tra = float(mov.loc[mov["clase"].eq("presupuesto"), "monto_n"].sum())
+            tra_ent = float(mov.loc[mov["traspaso_entrada"], "monto_n"].sum())
             ent = ven + tra
-            sal = float(mov.loc[mov["clase"].eq("gasto"), "monto_n"].sum())
-            saldo = round(saldo + ent - sal, 2)
+            gas = float(mov.loc[mov["clase"].eq("gasto"), "monto_n"].sum())
+            tra_sal = float(mov.loc[mov["traspaso_salida"], "monto_n"].sum())
+            sin_tipo_acum += int(mov["traspaso_sin_tipo"].sum())
+            saldo = round(saldo + ent + tra_ent - gas - tra_sal, 2)
             dup = float(gm.loc[gm["es_saldo"], "monto_n"].sum())
             fila = {"m": m, "ax": saldo, "e": round(ent, 2), "v": round(ven, 2),
-                    "tr": round(tra, 2), "s": round(sal, 2), "n": int(len(mov))}
+                    "tr": round(tra, 2), "s": round(gas, 2),
+                    "tr_entrada": round(tra_ent, 2),
+                    "tr_salida": round(tra_sal, 2),
+                    "traspasos_sin_tipo": sin_tipo_acum, "n": int(len(mov))}
             if dup:
                 fila["dup"] = round(dup, 2)
             ref = (adm_cmac.get(cu) or {}).get(m)
@@ -246,22 +269,25 @@ def control(df) -> dict:
         pz = cu.split(" - ")
         reg = {"cu": cu, "banco": pz[0] or cu,
                "cuenta": " - ".join(pz[1:]) or "—",
-               "ap": arranque, "meses": meses}
+               "ap": arranque, "meses": meses, "traspasos_sin_tipo": sin_tipo_acum}
         if cu in (bhoy.get("cuentas") or {}):
             reg["bhoy"] = bhoy["cuentas"][cu]
             f_b = (bhoy.get("fuente_de") or {}).get(cu)
             if f_b and f_b != "banco":
                 reg["bhoy_f"] = f_b
-            import pandas as pd
             corte_f = pd.Timestamp(bhoy["fecha"])
-            gf = g[(~g["es_saldo"]) & (g["fecha_n"] <= corte_f)]
-            ent_f = float(gf.loc[gf["clase"].isin(["venta", "presupuesto"]), "monto_n"].sum())
-            sal_f = float(gf.loc[gf["clase"].eq("gasto"), "monto_n"].sum())
-            reg["axb"] = round((arranque or 0.0) + ent_f - sal_f, 2)
+            gf = g[(~g["es_saldo"]) & (g["fecha_n"] < corte_f + pd.Timedelta(days=1))]
+            if corte_f.year == anio:
+                ent_f = float(gf.loc[gf["clase"].isin(["venta", "presupuesto"]) |
+                                     gf["traspaso_entrada"], "monto_n"].sum())
+                sal_f = float(gf.loc[gf["clase"].eq("gasto") |
+                                     gf["traspaso_salida"], "monto_n"].sum())
+                if arranque is not None and not gf["traspaso_sin_tipo"].any():
+                    reg["axb"] = round(arranque + ent_f - sal_f, 2)
         cuentas.append(reg)
     cuentas.sort(key=lambda x: -(x["meses"][-1]["ax"] if x["meses"] else 0))
     return {
-        "anio": ANIO,
+        "anio": anio,
         "cuentas": cuentas,
         "banco_al_dia": bhoy,
         "fuentes": {

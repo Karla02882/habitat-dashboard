@@ -65,6 +65,13 @@ se conserva la última publicada y se reintenta; `/estado` muestra el último er
 Las fuentes cargadas manualmente, como los cierres de ContaSis, requieren importar
 datos nuevos.
 
+En Caja, los movimientos entre cuentas se suman o restan del saldo según su
+sentido en AXION. Se incluyen en los totales por cuenta y se detallan aparte
+de los ingresos y gastos operativos. El
+control incluye el año actual y el anterior. Si falta la apertura de enero o
+el sentido de un traspaso, el saldo se muestra como estimado; no se arrastra
+un cierre con traspasos sin sentido al año siguiente.
+
 ## Conexiones
 
 El código ya trae las integraciones. Las claves no van en el repositorio: se cargan en **Environment** de Render o en `.env`.

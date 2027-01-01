@@ -989,12 +989,32 @@ def saldo_por_cuenta_cuadra() -> list[str]:
         return []
     L = ((datos.get("libro") or {}).get("filas")) or {}
     noms = L.get("cuenta") or []
+    movimientos = L.get("mov") or []
     anio = str(cc.get("anio") or "")
+    corte = str(datos.get("publicado") or datos.get("generado") or "")[:10]
+    fechas = [str(r[0]) for r in L.get("f") or [] if r and r[0]]
+    if L.get("recortado") and (not fechas or min(fechas)[:4] >= anio):
+        return ["ESPEC_CAJA · el libro está recortado dentro del año; "
+                "no se puede verificar el saldo contra todos los movimientos"]
+
+    def es_del_control(r):
+        fecha = str(r[0] or "")
+        return (fecha.startswith(anio)
+                and (not corte or corte[:4] != anio or fecha <= corte))
+
+    def sentido_traspaso(r):
+        i = r[1]
+        mov = movimientos[i] if isinstance(i, int) and 0 <= i < len(movimientos) else ""
+        if r[7] != "otro" or str(mov).strip().casefold() != "movimiento entre cuentas":
+            return 0
+        tipo = str(r[8] if len(r) > 8 else "").strip().casefold()
+        return 1 if tipo == "ingreso" else -1 if tipo == "egreso" else 0
+
     mov: dict[str, dict[int, float]] = {}
     saldos_fila: dict[str, dict[int, float]] = {}
     for r in L.get("f") or []:
         f = str(r[0] or "")
-        if not f.startswith(anio):
+        if not es_del_control(r):
             continue
         cu = str(noms[r[6]] or "") if r[6] is not None and r[6] < len(noms) else ""
         cu = cu or "SIN BANCO"
@@ -1003,7 +1023,8 @@ def saldo_por_cuenta_cuadra() -> list[str]:
         if r[7] == "presupuesto" and con.startswith("SALDO"):
             saldos_fila.setdefault(cu, {})[m] = saldos_fila.get(cu, {}).get(m, 0) + (r[4] or 0)
             continue
-        signo = -1 if r[7] == "gasto" else 1
+        signo = (-1 if r[7] == "gasto" else 1 if r[7] in ("venta", "presupuesto")
+                 else sentido_traspaso(r))
         mov.setdefault(cu, {})[m] = round(mov.get(cu, {}).get(m, 0) + signo * (r[4] or 0), 2)
     malas = []
     for c in cuentas:
@@ -1027,7 +1048,7 @@ def saldo_por_cuenta_cuadra() -> list[str]:
     cuantos: dict[str, dict[int, int]] = {}
     for r in L.get("f") or []:
         f = str(r[0] or "")
-        if not f.startswith(anio):
+        if not es_del_control(r):
             continue
         cu = str(noms[r[6]] or "") if r[6] is not None and r[6] < len(noms) else ""
         cu = cu or "SIN BANCO"
@@ -1057,14 +1078,14 @@ def saldo_por_cuenta_cuadra() -> list[str]:
     sal_m: dict[int, float] = {}
     for r in L.get("f") or []:
         f = str(r[0] or "")
-        if not f.startswith(anio):
+        if not es_del_control(r):
             continue
         if r[7] == "presupuesto" and str(r[3] or "").strip().upper().startswith("SALDO"):
             continue
         m = int(f[5:7])
-        if r[7] == "gasto":
+        if r[7] == "gasto" or sentido_traspaso(r) == -1:
             sal_m[m] = round(sal_m.get(m, 0) + (r[4] or 0), 2)
-        elif r[7] in ("venta", "presupuesto"):
+        elif r[7] in ("venta", "presupuesto") or sentido_traspaso(r) == 1:
             ent_m[m] = round(ent_m.get(m, 0) + (r[4] or 0), 2)
     cadena = sum(c.get("ap") or 0 for c in cuentas)
     for m in sorted(set(ent_m) | set(sal_m)):

@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Habitat">
-<link rel="stylesheet" href="cockpit.css?v=1798735489">
+<link rel="stylesheet" href="cockpit.css?v=1798839808">
 </head>
 <body>
 <div class="envoltorio">
@@ -22,7 +22,7 @@
            alt="Habitat Inmobiliaria">
       <div class="hoja-nombre" id="hoja-nombre">Cockpit</div>
       <div class="cabecera-der" id="cab-der"
-           data-version="v46 · 91fb32d · 2026-12-31">cargando…</div>
+           data-version="sin versión">cargando…</div>
       <button class="btn-act" id="btn-act" title="Actualizar ahora" aria-label="Actualizar ahora">Actualizar ahora</button>
       <button class="btn-instalar" id="btn-instalar" type="button" title="Instalar la app" aria-label="Instalar la app" hidden>Instalar app</button>
       <a class="salir" id="salir" href="/salir" hidden>Salir</a>
@@ -358,7 +358,8 @@ window.REGISTRO = {};
         if (c.axb !== undefined && c.axb !== null) CCax[c.cu] = c.axb;
         var porMes = {}, orden = [];
         (c.meses || []).forEach(function (f) { porMes[f.m] = f; orden.push(f.m); });
-        if (orden.length) CCm[c.cu] = {ap: c.ap, porMes: porMes, orden: orden};
+        if (orden.length) CCm[c.cu] = {ap: c.ap, porMes: porMes, orden: orden,
+          sinTipo: c.traspasos_sin_tipo || 0};
       });
       var saldos = [], totSaldo = 0, totCierre = 0, cmacSin = 0, alertas = [];
       var universo = {};
@@ -456,7 +457,8 @@ window.REGISTRO = {};
           var fc = ccu.porMes[cierreN];
           oc = fc ? {e: fc.v, s: fc.s, tr: fc.tr, n: fc.n} : {e: 0, s: 0, tr: 0, n: 0};
           hoy = ccu.porMes[mTope].ax;
-          if (cu === "SIN BANCO") nota = "movimientos sin banco asignado · Administración";
+          if (ccu.sinTipo) nota = "saldo no verificado: traspaso sin sentido en AXION · Administración";
+          if (cu === "SIN BANCO") nota += (nota ? " · " : "") + "movimientos sin banco asignado · Administración";
         }
         var pz = cu.split(" - ");
         saldos.push({cu: cu, banco: pz[0] || cu, cuenta: pz.slice(1).join(" - ") || "—",
@@ -527,7 +529,13 @@ window.REGISTRO = {};
           '<div class="d-pie"><span class="d-tag">' +
           (function () {
             var fb = ((D.control_cuentas || {}).banco_al_dia || {}).fecha || "";
-            return 'según AXION' + (fb ? ' · banco al ' + Number(fb.slice(8, 10)) + ' de ' +
+            var sinTipo = saldos.some(function (s) { return (CCm[s.cu] || {}).sinTipo; });
+            var sinAp = saldos.some(function (s) {
+              var c = CCm[s.cu];
+              return c && (c.ap === null || c.ap === undefined);
+            });
+            return (sinTipo || sinAp ? 'saldo estimado · hay datos sin verificar' : 'según AXION') +
+              (fb ? ' · banco al ' + Number(fb.slice(8, 10)) + ' de ' +
               String(MESLY[Number(fb.slice(5, 7))] || "").toLowerCase() : '');
           })() +
           '</span>' +
@@ -1102,6 +1110,47 @@ window.REGISTRO = {};
 
     _tablaCadena: function (CE, MESL) {
       var self = this, NE = "No existe";
+      var controles = ((D.control_cuentas || {}).cuentas || []);
+      if (controles.length) {
+        var porMes = {}, arranque = 0, sinApertura = false;
+        controles.forEach(function (c) {
+          if (c.ap === null || c.ap === undefined) sinApertura = true;
+          else arranque += c.ap;
+          (c.meses || []).forEach(function (f) {
+            var m = porMes[f.m] = porMes[f.m] ||
+              {e: 0, s: 0, ti: 0, ts: 0, saldo: 0, incompleto: false};
+            m.e += f.e || 0; m.s += f.s || 0;
+            m.ti += f.tr_entrada || 0; m.ts += f.tr_salida || 0;
+            m.saldo += f.ax || 0;
+            m.incompleto = m.incompleto || !!f.traspasos_sin_tipo;
+          });
+        });
+        var anterior = arranque, tot = {e: 0, s: 0, ti: 0, ts: 0}, filasCC = '';
+        var mesesCC = Object.keys(porMes).map(Number).sort(function (a, b) { return a - b; });
+        mesesCC.forEach(function (n) {
+          var m = porMes[n];
+          tot.e += m.e; tot.s += m.s; tot.ti += m.ti; tot.ts += m.ts;
+          filasCC += '<tr><td class="obra">' + esc(MESL[n]) + '</td>' +
+            '<td class="num">' + soles(anterior) + '</td><td class="num">' + soles(m.e) +
+            '</td><td class="num">' + soles(m.s) + '</td><td class="num">' + soles(m.ti) +
+            '</td><td class="num">' + soles(m.ts) + '</td><td class="num">' +
+            soles(m.saldo) + (sinApertura || m.incompleto
+              ? '<span class="ob-sub">saldo estimado · datos sin verificar</span>' : '') + '</td></tr>';
+          anterior = m.saldo;
+        });
+        return '<div class="envoltura-tabla"><table class="datos"><thead><tr>' +
+          '<th>Mes</th><th class="num">Saldo inicial</th><th class="num">Ingresos</th>' +
+          '<th class="num">Egresos</th><th class="num">Traspasos recibidos</th>' +
+          '<th class="num">Traspasos enviados</th><th class="num">Saldo final</th>' +
+          '</tr></thead><tbody>' + filasCC +
+          '<tr class="total"><td class="obra">TOTAL</td><td class="num">' + soles(arranque) +
+          '</td><td class="num">' + soles(tot.e) + '</td><td class="num">' + soles(tot.s) +
+          '</td><td class="num">' + soles(tot.ti) + '</td><td class="num">' + soles(tot.ts) +
+          '</td><td class="num">' + soles(anterior) +
+          (sinApertura || mesesCC.some(function (n) { return porMes[n].incompleto; })
+            ? '<span class="ob-sub">saldo estimado · datos sin verificar</span>' : '') +
+          '</td></tr></tbody></table></div>';
+      }
       var reales = {};
       (CE.meses || []).forEach(function (m) { reales[m.mes] = m; });
       var A = CE.arranque || {};
@@ -1540,7 +1589,7 @@ window.REGISTRO = {};
           (c.meses || []).forEach(function (m) {
             if (mesesN.indexOf(m.m) < 0) mesesN.push(m.m); }); });
         mesesN.sort(function (a, b) { return a - b; });
-        var colsM = [{rot: "Cuenta"}, {rot: "31-dic-25", num: true}];
+        var colsM = [{rot: "Cuenta"}, {rot: "31-dic-" + String((CC.anio || 1) - 1), num: true}];
         mesesN.forEach(function (m) {
           colsM.push({rot: (MESL[m] || String(m)).slice(0, 3).toUpperCase(), num: true}); });
         var hM = t + '<h3>Mes a mes, cuenta por cuenta · ' + esc(String(CC.anio || "")) +
@@ -1561,6 +1610,8 @@ window.REGISTRO = {};
               hM += '<td class="num">' + NE + '</td>'; return; }
             totM[n] = (totM[n] || 0) + m.ax;
             var avisos = [];
+            if (c.ap === null || c.ap === undefined) avisos.push('sin saldo inicial · saldo estimado');
+            if (m.traspasos_sin_tipo) avisos.push('saldo no verificado: traspaso sin sentido');
             if (m.dup) avisos.push('doble ' + soles(m.dup));
             if (m.era !== undefined) avisos.push('era ' + soles(m.era));
             if (m.adm !== undefined && Math.abs(m.ax - m.adm) >= 0.01)
@@ -1616,8 +1667,10 @@ window.REGISTRO = {};
         hQ += filaQ("Con cuánto arrancó", arrQ === null ? null : soles(arrQ), arrQ < 0,
                     arrQ === null ? "" : (nMes > 1 ? "cierre del mes anterior" : "saldo inicial del año · AXION"));
         hQ += filaQ("Cobros", soles(fQ.v));
-        hQ += filaQ("Traspasos recibidos", soles(fQ.tr));
+        hQ += filaQ("Presupuestos", soles(fQ.tr));
+        if (fQ.tr_entrada) hQ += filaQ("Traspasos recibidos", soles(fQ.tr_entrada));
         hQ += filaQ("Salidas", "-" + soles(fQ.s), fQ.s > 0);
+        if (fQ.tr_salida) hQ += filaQ("Traspasos enviados", "-" + soles(fQ.tr_salida), true);
         hQ += '<tr class="total"><td class="obra">Con cuánto cerró</td>' +
           '<td class="num"' + (fQ.ax < 0 ? ' style="color:var(--rojo)"' : '') + '>' +
           soles(fQ.ax) + '</td></tr>';
@@ -1648,13 +1701,19 @@ window.REGISTRO = {};
         movs.forEach(function (r) {
           var esSaldo = r[7] === "presupuesto" &&
             String(r[3] || "").trim().toUpperCase().indexOf("SALDO") === 0;
-          var sale = r[7] === "gasto";
+          var esTraspaso = r[7] === "otro" &&
+            String(movL[r[1]] || "").trim().toLowerCase() === "movimiento entre cuentas";
+          var tipo = String(r[8] || "").trim().toLowerCase();
+          var entra = !esSaldo && (r[7] === "venta" || r[7] === "presupuesto" ||
+            (esTraspaso && tipo === "ingreso"));
+          var sale = r[7] === "gasto" || (esTraspaso && tipo === "egreso");
           hQ += '<tr><td class="fecha">' + esc(r[0]) + '</td>' +
             '<td class="obra">' + esc(r[3] || NE) +
             (esSaldo ? '<span class="ob-sub">' + soles(r[4]) +
                        ' · no se suma · cargado dos veces · Administración</span>' : '') +
+            (esTraspaso && !entra && !sale ? '<span class="ob-sub">sentido no disponible</span>' : '') +
             '</td><td>' + esc(movL[r[1]] || NE) + '</td>' +
-            '<td class="num">' + (esSaldo || sale ? "" : soles(r[4])) + '</td>' +
+            '<td class="num">' + (entra ? soles(r[4]) : "") + '</td>' +
             '<td class="num"' + (sale ? ' style="color:var(--rojo)"' : '') + '>' +
             (sale ? soles(r[4]) : "") + '</td></tr>';
         });
@@ -1665,9 +1724,9 @@ window.REGISTRO = {};
               ? '<span class="ob-sub">' + (movs.length - fQ.n) + ' fila' +
                 (movs.length - fQ.n > 1 ? 's' : '') + ' «SALDO» más, que no suman</span>'
               : '') + '</td><td></td>' +
-            '<td class="num">' + soles(fQ.v + fQ.tr) + '</td>' +
+            '<td class="num">' + soles(fQ.v + fQ.tr + (fQ.tr_entrada || 0)) + '</td>' +
             '<td class="num"' + (fQ.s > 0 ? ' style="color:var(--rojo)"' : '') + '>' +
-            soles(fQ.s) + '</td></tr>';
+            soles(fQ.s + (fQ.tr_salida || 0)) + '</td></tr>';
         return hQ + cierra;
       }
 
@@ -2332,8 +2391,20 @@ window.REGISTRO = {};
       (((D.control_cuentas || {}).cuentas) || []).forEach(function (c) {
         var porMes = {}, orden = [];
         (c.meses || []).forEach(function (f) { porMes[f.m] = f; orden.push(f.m); });
-        if (orden.length) CCm[c.cu] = {ap: c.ap, porMes: porMes, orden: orden};
+        if (orden.length) CCm[c.cu] = {ap: c.ap, porMes: porMes, orden: orden,
+          sinTipo: c.traspasos_sin_tipo || 0};
       });
+      var anioVista = !pp.hist && pp.anio ? pp.anio : anioCaja;
+      var CCmVista = CCm;
+      if (anioVista !== anioCaja) {
+        CCmVista = {};
+        var anterior = (((D.control_cuentas || {}).anteriores || {})[String(anioVista)] || {});
+        (anterior.cuentas || []).forEach(function (c) {
+          var porMes = {}, orden = [];
+          (c.meses || []).forEach(function (f) { porMes[f.m] = f; orden.push(f.m); });
+          if (orden.length) CCmVista[c.cu] = {ap: c.ap, porMes: porMes, orden: orden};
+        });
+      }
       var saldos = [], tengo = 0, tengoCierre = 0, positivos = 0, negN = 0, negS = 0,
           trTot = 0, sinApert = 0, extUsadas = 0, alertas = [];
       var universo = {};
@@ -2421,7 +2492,8 @@ window.REGISTRO = {};
           var fc = ccu.porMes[cierreN];
           oc = fc ? {e: fc.v, s: fc.s, tr: fc.tr, n: fc.n} : {e: 0, s: 0, tr: 0, n: 0};
           s = ccu.porMes[mTope].ax;
-          if (cu === "SIN BANCO") nota = "movimientos sin banco asignado · Administración";
+          if (ccu.sinTipo) nota = "saldo no verificado: traspaso sin sentido en AXION · Administración";
+          if (cu === "SIN BANCO") nota += (nota ? " · " : "") + "movimientos sin banco asignado · Administración";
         }
         if (cierre === null) sinApert++;
         saldos.push({cuenta: cu, apert: cierre, cierre: cierre, fuente: fuente,
@@ -2469,42 +2541,48 @@ window.REGISTRO = {};
       var cmacSin = sinApert;
 
       var mesHoy = 0;
-      Object.keys(CCm).forEach(function (cu) {
-        var o = CCm[cu].orden;
+      Object.keys(CCmVista).forEach(function (cu) {
+        var o = CCmVista[cu].orden;
         if (o.length) mesHoy = Math.max(mesHoy, o[o.length - 1]);
       });
       if (!mesHoy) mesHoy = mesTope;
-      var esMesCaja = !pp.hist && pp.anio === anioCaja && !!pp.mes;
-      var esAnioCaja = !pp.hist && pp.anio === anioCaja && !pp.mes;
+      var hayVista = Object.keys(CCmVista).length > 0;
+      var esMesCaja = !pp.hist && pp.anio === anioVista && hayVista && !!pp.mes;
+      var esAnioCaja = !pp.hist && pp.anio === anioVista && hayVista && !pp.mes;
       var vDesde = esMesCaja ? pp.mes : (esAnioCaja ? 1 : mesHoy);
       var vHasta = esMesCaja ? pp.mes : mesHoy;
       var vista = [];
-      Object.keys(CCm).forEach(function (cu) {
+      Object.keys(CCmVista).forEach(function (cu) {
         if (!entraBanco(cu) || !self._entraRSCuenta(cu)) return;
-        var c = CCm[cu], fF = c.porMes[vHasta];
+        var c = CCmVista[cu], fF = c.porMes[vHasta];
         if (!fF) return;
         var sinAp = c.ap === null || c.ap === undefined;
         var fI = c.porMes[vDesde - 1];
         var ini = sinAp ? null : (vDesde === 1 ? c.ap : (fI ? fI.ax : null));
-        var tr = 0, e = 0, s = 0, dup = 0;
+        var tr = 0, e = 0, s = 0, ti = 0, ts = 0, dup = 0;
         for (var n = vDesde; n <= vHasta; n++) {
           var f = c.porMes[n];
           if (!f) continue;
           tr += f.tr || 0; e += f.v || 0; s += f.s || 0; dup += f.dup || 0;
+          ti += f.tr_entrada || 0; ts += f.tr_salida || 0;
         }
         /* una cuenta sin saldo y sin movimiento en el período no dice nada */
-        if (Math.abs(ini || 0) < 0.005 && !tr && !e && !s && Math.abs(fF.ax) < 0.005) return;
+        if (Math.abs(ini || 0) < 0.005 && !tr && !e && !s && !ti && !ts &&
+            Math.abs(fF.ax) < 0.005) return;
         var nota = [];
         if (sinAp) nota.push("sin saldo inicial en AXION · Administración");
+        if (fF.traspasos_sin_tipo) nota.push("saldo no verificado: traspaso sin sentido en AXION");
         if (dup) nota.push("cargado dos veces: " + soles(dup) + " · Administración");
         if (cu === "SIN BANCO") nota.push("movimientos sin banco asignado · Administración");
-        vista.push({cuenta: cu, ini: ini, tr: tr, e: e, s: s, fin: fF.ax, nota: nota.join(" · ")});
+        vista.push({cuenta: cu, ini: ini, tr: tr, e: e, s: s, ti: ti, ts: ts,
+                    fin: fF.ax, incompleto: sinAp || !!fF.traspasos_sin_tipo,
+                    nota: nota.join(" · ")});
       });
       vista.sort(function (a, b) { return ordenCuenta(a.cuenta, b.cuenta); });
-      var rotVista = esAnioCaja ? String(anioCaja) : (MESL[vDesde] + " " + anioCaja);
-      var rotIni = vDesde === 1 ? "Saldo inicial " + anioCaja : "Cierre " + MESL[vDesde - 1];
-      var rotFin = vHasta === mesHoy ? "Hoy" : "Cierre " + MESL[vHasta];
-      var rotMov = esAnioCaja ? String(anioCaja) : MESL[vDesde];
+      var rotVista = esAnioCaja ? String(anioVista) : (MESL[vDesde] + " " + anioVista);
+      var rotIni = vDesde === 1 ? "Saldo inicial " + anioVista : "Cierre " + MESL[vDesde - 1];
+      var rotFin = anioVista === anioCaja && vHasta === mesHoy ? "Hoy" : "Cierre " + MESL[vHasta];
+      var rotMov = esAnioCaja ? String(anioVista) : MESL[vDesde];
 
       var conSaldo = (esMesCaja || esAnioCaja) && !OBRA;
       var filasCuadro = vista;
@@ -2535,10 +2613,12 @@ window.REGISTRO = {};
         var o = {}, orden = [];
         filasCuadro.forEach(function (x) {
           var k = clave(x.cuenta);
-          if (!o[k]) { o[k] = {k: k, ini: null, tr: 0, e: 0, s: 0, fin: 0}; orden.push(k); }
+          if (!o[k]) { o[k] = {k: k, ini: null, tr: 0, e: 0, s: 0, ti: 0, ts: 0, fin: 0, incompleto: false}; orden.push(k); }
           var g = o[k];
           if (x.ini !== null) g.ini = (g.ini || 0) + x.ini;
-          g.tr += x.tr; g.e += x.e; g.s += x.s; g.fin += x.fin || 0;
+          g.tr += x.tr; g.e += x.e; g.s += x.s; g.ti += x.ti || 0; g.ts += x.ts || 0;
+          g.fin += x.fin || 0;
+          g.incompleto = g.incompleto || !!x.incompleto;
         });
         return orden.map(function (k) { return o[k]; });
       };
@@ -2687,7 +2767,15 @@ window.REGISTRO = {};
           '<div class="d-pie"><span class="d-tag">' +
           (function () {
             var fb = ((D.control_cuentas || {}).banco_al_dia || {}).fecha || "";
-            return 'según AXION' + (fb ? ' · banco al ' + Number(fb.slice(8, 10)) + ' de ' +
+            var sinTipo = saldos.some(function (s) {
+              return (CCm[s.cuenta] || {}).sinTipo;
+            });
+            var sinAp = saldos.some(function (s) {
+              var c = CCm[s.cuenta];
+              return c && (c.ap === null || c.ap === undefined);
+            });
+            return (sinTipo || sinAp ? 'saldo estimado · hay datos sin verificar' : 'según AXION') +
+              (fb ? ' · banco al ' + Number(fb.slice(8, 10)) + ' de ' +
               String(MESL[Number(fb.slice(5, 7))] || "").toLowerCase() : '');
           })() +
           '</span>disponible ' + soles(dispongo) +
@@ -2739,10 +2827,15 @@ window.REGISTRO = {};
       var filaC = function (nombre, g, esTotal) {
         return '<tr' + (esTotal ? ' class="total"' : '') + '><td class="obra">' + esc(nombre) + '</td>' +
           (conSaldo ? (g.ini === null ? '<td class="num">' + NEc + '</td>' : celdaC(g.ini)) : '') +
-          '<td class="num">' + soles(g.e + g.tr) +
-          (g.tr ? '<span class="ob-sub">presupuesto ' + soles(g.tr) + '</span>' : '') + '</td>' +
-          '<td class="num">' + soles(g.s) + '</td>' +
-          (conSaldo ? celdaC(g.fin) : '') + '</tr>';
+          '<td class="num">' + soles(g.e + g.tr + g.ti) +
+          (g.tr ? '<span class="ob-sub">presupuesto ' + soles(g.tr) + '</span>' : '') +
+          (g.ti ? '<span class="ob-sub">traspasos recibidos ' + soles(g.ti) + '</span>' : '') + '</td>' +
+          '<td class="num">' + soles(g.s + g.ts) +
+          (g.ts ? '<span class="ob-sub">gastos ' + soles(g.s) + '</span>' : '') +
+          (g.ts ? '<span class="ob-sub">traspasos enviados ' + soles(g.ts) + '</span>' : '') + '</td>' +
+          (conSaldo ? '<td class="num"' + (g.fin < 0 ? ' style="color:var(--rojo)"' : '') + '>' +
+            soles(g.fin) + (g.incompleto ? '<span class="ob-sub">saldo estimado · datos sin verificar</span>' : '') +
+            '</td>' : '') + '</tr>';
       };
       var cuadro = function (titulo, primera, grupos) {
         var t = '<div class="d-carta"><h3 class="d-tit">' + esc(titulo) + '</h3>' +
@@ -2758,10 +2851,11 @@ window.REGISTRO = {};
             (conSaldo ? '<td class="num">' + NEc + '</td><td class="num">' + NEc + '</td>' : '') +
             '</tr>';
         }
-        var T = {ini: null, tr: 0, e: 0, s: 0, fin: 0};
+        var T = {ini: null, tr: 0, e: 0, s: 0, ti: 0, ts: 0, fin: 0, incompleto: false};
         grupos.forEach(function (g) {
           if (g.ini !== null) T.ini = (T.ini || 0) + g.ini;
-          T.tr += g.tr; T.e += g.e; T.s += g.s; T.fin += g.fin;
+          T.tr += g.tr; T.e += g.e; T.s += g.s; T.ti += g.ti; T.ts += g.ts; T.fin += g.fin;
+          T.incompleto = T.incompleto || g.incompleto;
           t += filaC(g.k, g, false);
         });
         if (grupos.length) t += filaC("TOTAL", T, true);
@@ -2776,6 +2870,7 @@ window.REGISTRO = {};
       this._anioCaja = anioCaja; this._MESL = MESL; this._mesSel = mesSel;
       this._mesTope = mesTope;
       this._vista = vista; this._vDesde = vDesde; this._vHasta = vHasta;
+      this._vistaActual = anioVista === anioCaja;
       this._mesHoy = mesHoy; this._rotVista = rotVista; this._rotIni = rotIni;
       this._rotFin = rotFin; this._rotMov = rotMov;
       this._serieEntro = serieEntro; this._saldoMes = saldoMes;
@@ -2805,7 +2900,7 @@ window.REGISTRO = {};
         var rojo = function (v) { return v < 0 ? ' style="color:var(--rojo)"' : ''; };
         var brDe = {};
         (this._brechas || []).forEach(function (x) { brDe[x.cuenta] = x; });
-        var conBrecha = this._vDesde === this._corteN;
+        var conBrecha = this._vistaActual && this._vDesde === this._corteN;
         var celBrecha = function (cu) {
           var b = brDe[cu];
           if (!b || !conBrecha) return '';
@@ -2813,7 +2908,7 @@ window.REGISTRO = {};
             (b.fuente === "banco" ? 'Banco ≠ AXION en el cierre' : 'Cierre anotado ≠ movimientos de AXION') +
             ' ' + (b.br >= 0 ? '+' : '') + soles(b.br) + ' · Administración</span>';
         };
-        var esHoy = this._vHasta === this._mesHoy;
+        var esHoy = this._vistaActual && this._vHasta === this._mesHoy;
         var h = t + '<h3>El dinero, cuenta por cuenta · ' + esc(this._rotVista) +
           (esHoy && this._fechaTope ? ' · al ' + esc(this._fechaTope) : '') + '</h3>' +
           '<div class="envoltura-tabla"><table class="datos"><thead><tr>' +
@@ -2822,30 +2917,39 @@ window.REGISTRO = {};
           '<th class="num">Ingresos ' + esc(this._rotMov) + '</th>' +
           '<th class="num">Egresos ' + esc(this._rotMov) + '</th>' +
           '<th class="num">' + esc(this._rotFin) + '</th></tr></thead><tbody>';
-        var T = {ini: 0, tr: 0, e: 0, s: 0, fin: 0};
+        var T = {ini: 0, tr: 0, e: 0, s: 0, ti: 0, ts: 0, fin: 0, incompleto: false};
         if (!this._vista.length) {
           h += '<tr><td class="obra">' + NE + '</td><td class="num">' + NE + '</td>' +
             '<td class="num">' + NE + '</td><td class="num">' + NE + '</td>' +
             '<td class="num">' + NE + '</td></tr>';
         }
         this._vista.forEach(function (x) {
-          T.ini += x.ini || 0; T.tr += x.tr; T.e += x.e; T.s += x.s; T.fin += x.fin;
+          T.ini += x.ini || 0; T.tr += x.tr; T.e += x.e; T.s += x.s;
+          T.ti += x.ti || 0; T.ts += x.ts || 0; T.fin += x.fin;
+          T.incompleto = T.incompleto || x.incompleto;
           h += '<tr><td class="obra">' + esc(x.cuenta) +
             (x.nota ? '<span class="ob-sub"> ' + esc(x.nota) + '</span>' : '') +
             celBrecha(x.cuenta) + '</td>' +
             '<td class="num"' + rojo(x.ini || 0) + '>' + (x.ini !== null ? soles(x.ini) : NE) + '</td>' +
-            '<td class="num">' + soles(x.e + x.tr) +
-            (x.tr ? '<span class="ob-sub">presupuesto ' + soles(x.tr) + '</span>' : '') + '</td>' +
-            '<td class="num">' + soles(x.s) + '</td>' +
+            '<td class="num">' + soles(x.e + x.tr + x.ti) +
+            (x.tr ? '<span class="ob-sub">presupuesto ' + soles(x.tr) + '</span>' : '') +
+            (x.ti ? '<span class="ob-sub">traspasos recibidos ' + soles(x.ti) + '</span>' : '') + '</td>' +
+            '<td class="num">' + soles(x.s + x.ts) +
+            (x.ts ? '<span class="ob-sub">gastos ' + soles(x.s) + '</span>' : '') +
+            (x.ts ? '<span class="ob-sub">traspasos enviados ' + soles(x.ts) + '</span>' : '') + '</td>' +
             '<td class="num"' + rojo(x.fin) + '>' + soles(x.fin) + '</td></tr>';
         });
         if (this._vista.length) {
           h += '<tr class="total"><td class="obra">TOTAL</td>' +
             '<td class="num"' + rojo(T.ini) + '>' + soles(T.ini) + '</td>' +
-            '<td class="num">' + soles(T.e + T.tr) +
-            (T.tr ? '<span class="ob-sub">presupuesto ' + soles(T.tr) + '</span>' : '') + '</td>' +
-            '<td class="num">' + soles(T.s) + '</td>' +
-            '<td class="num"' + rojo(T.fin) + '>' + soles(T.fin) + '</td></tr>';
+            '<td class="num">' + soles(T.e + T.tr + T.ti) +
+            (T.tr ? '<span class="ob-sub">presupuesto ' + soles(T.tr) + '</span>' : '') +
+            (T.ti ? '<span class="ob-sub">traspasos recibidos ' + soles(T.ti) + '</span>' : '') + '</td>' +
+            '<td class="num">' + soles(T.s + T.ts) +
+            (T.ts ? '<span class="ob-sub">gastos ' + soles(T.s) + '</span>' : '') +
+            (T.ts ? '<span class="ob-sub">traspasos enviados ' + soles(T.ts) + '</span>' : '') + '</td>' +
+            '<td class="num"' + rojo(T.fin) + '>' + soles(T.fin) +
+            (T.incompleto ? '<span class="ob-sub">saldo estimado · datos sin verificar</span>' : '') + '</td></tr>';
         }
         if (esHoy) {
           h += '<tr class="total"><td class="obra">Compras pendientes de pago · ' +
@@ -18787,6 +18891,6 @@ window.REGISTRO = {};
 })();
 
 </script>
-<script src="cockpit.js?v=1798735489"></script>
+<script src="cockpit.js?v=1798839808"></script>
 </body>
 </html>

@@ -5,7 +5,9 @@ import re
 
 import pandas as pd
 
-ANIO = pd.Timestamp.today().year
+from . import reloj
+
+ANIO = reloj.ahora().year
 HISTORICO = "hist"
 
 

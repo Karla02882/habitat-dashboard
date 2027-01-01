@@ -167,6 +167,7 @@ def filas(mes=periodo.HISTORICO, tope: int = 12000) -> dict:
             _i("obra", obra if obra and obra != "—" else ""),
             _i("cuenta", r.get("cuenta")),
             str(r.get("clase") or ""),
+            _limpio(r.get("tipo_movimiento")),
         ])
     return {**dic, "f": out, "total": total, "recortado": max(0, total - len(out))}
 

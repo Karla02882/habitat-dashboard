@@ -673,9 +673,16 @@ def payload() -> dict:
         meses[str(m)] = por_mes(m)
         print(f"   {nombres[str(m)]}   ({time.time() - _t_mes:.0f} s)")
 
+    def _control_cuentas():
+        crudo = movimientos.crudo()
+        anterior = control_cuentas.control(crudo, periodo.ANIO - 1)
+        actual = control_cuentas.control(crudo, periodo.ANIO, anterior)
+        actual["anteriores"] = {str(periodo.ANIO - 1): anterior}
+        return actual
+
     _cc_pub = _sin_caerse(
         "control mes a mes por cuenta (src/control_cuentas.py)",
-        lambda: control_cuentas.control(movimientos.crudo()), {})
+        _control_cuentas, {})
     _hasta_axion = _sin_caerse(
         "fecha de la última fila de AXION",
         lambda: str(movimientos.crudo()["fecha_n"].max())[:10], "")
