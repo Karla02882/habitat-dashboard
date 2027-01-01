@@ -66,9 +66,8 @@ Las fuentes cargadas manualmente, como los cierres de ContaSis, requieren import
 datos nuevos.
 
 En Caja, los movimientos entre cuentas se suman o restan del saldo según su
-sentido en AXION. Se incluyen en los totales por cuenta y se detallan aparte
-de los ingresos y gastos operativos. El
-control incluye el año actual y el anterior. Si falta la apertura de enero o
+sentido en AXION y se muestran en columnas separadas de ingresos y egresos.
+El control incluye el año actual y el anterior. Si falta la apertura de enero o
 el sentido de un traspaso, el saldo se muestra como estimado; no se arrastra
 un cierre con traspasos sin sentido al año siguiente.
 

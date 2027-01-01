@@ -34,7 +34,7 @@ services:
       - key: TABLERO_SECRETO
         generateValue: true
       - key: TABLERO_REFRESCO_MIN
-        value: "1"
+        value: "10"
       - key: CONTROLES_CADA_HORAS
         value: "0"
       - key: PYTHON_VERSION

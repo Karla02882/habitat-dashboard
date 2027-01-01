@@ -379,13 +379,21 @@ window.HOJA = {
           if (ob !== OBRA) return;
         }
         var con = String(r[3] || "").replace(/^\s+/, "").toUpperCase();
-        var x = movP[cu] = movP[cu] || {cuenta: cu, ini: null, fin: 0, tr: 0, e: 0, s: 0};
+        var x = movP[cu] = movP[cu] ||
+          {cuenta: cu, ini: null, fin: 0, tr: 0, e: 0, s: 0, ti: 0, ts: 0, sinTipo: 0};
         if (r[7] === "venta") x.e += r[4] || 0;
         else if (r[7] === "gasto") x.s += r[4] || 0;
         else if (r[7] === "presupuesto" && con.indexOf("SALDO") !== 0) x.tr += r[4] || 0;
+        else if (r[7] === "otro" &&
+                 String((Fb.mov || [])[r[1]] || "").trim().toLowerCase() === "movimiento entre cuentas") {
+          var tipo = String(r[8] || "").trim().toLowerCase();
+          if (tipo === "ingreso") x.ti += r[4] || 0;
+          else if (tipo === "egreso") x.ts += r[4] || 0;
+          else x.sinTipo++;
+        }
       });
       filasCuadro = Object.keys(movP).map(function (k) { return movP[k]; })
-        .filter(function (x) { return x.tr || x.e || x.s; })
+        .filter(function (x) { return x.tr || x.e || x.s || x.ti || x.ts || x.sinTipo; })
         .sort(function (a, b) { return ordenCuenta(a.cuenta, b.cuenta); });
       rotCuadro = pp.hist ? "Todos los años"
         : (pp.mes ? MESL[pp.mes] + " " + pp.anio : String(pp.anio));
@@ -394,10 +402,11 @@ window.HOJA = {
       var o = {}, orden = [];
       filasCuadro.forEach(function (x) {
         var k = clave(x.cuenta);
-        if (!o[k]) { o[k] = {k: k, ini: null, tr: 0, e: 0, s: 0, ti: 0, ts: 0, fin: 0, incompleto: false}; orden.push(k); }
+        if (!o[k]) { o[k] = {k: k, ini: null, tr: 0, e: 0, s: 0, ti: 0, ts: 0, fin: 0, sinTipo: 0, incompleto: false}; orden.push(k); }
         var g = o[k];
         if (x.ini !== null) g.ini = (g.ini || 0) + x.ini;
         g.tr += x.tr; g.e += x.e; g.s += x.s; g.ti += x.ti || 0; g.ts += x.ts || 0;
+        g.sinTipo += x.sinTipo || 0;
         g.fin += x.fin || 0;
         g.incompleto = g.incompleto || !!x.incompleto;
       });
@@ -608,12 +617,12 @@ window.HOJA = {
     var filaC = function (nombre, g, esTotal) {
       return '<tr' + (esTotal ? ' class="total"' : '') + '><td class="obra">' + esc(nombre) + '</td>' +
         (conSaldo ? (g.ini === null ? '<td class="num">' + NEc + '</td>' : celdaC(g.ini)) : '') +
-        '<td class="num">' + soles(g.e + g.tr + g.ti) +
-        (g.tr ? '<span class="ob-sub">presupuesto ' + soles(g.tr) + '</span>' : '') +
-        (g.ti ? '<span class="ob-sub">traspasos recibidos ' + soles(g.ti) + '</span>' : '') + '</td>' +
-        '<td class="num">' + soles(g.s + g.ts) +
-        (g.ts ? '<span class="ob-sub">gastos ' + soles(g.s) + '</span>' : '') +
-        (g.ts ? '<span class="ob-sub">traspasos enviados ' + soles(g.ts) + '</span>' : '') + '</td>' +
+        '<td class="num">' + soles(g.e + g.tr) +
+        (g.tr ? '<span class="ob-sub">presupuesto ' + soles(g.tr) + '</span>' : '') + '</td>' +
+        '<td class="num">' + soles(g.s) + '</td>' +
+        '<td class="num">' + soles(g.ti) + '</td>' +
+        '<td class="num">' + soles(g.ts) +
+        (g.sinTipo ? '<span class="ob-sub">traspasos sin sentido: ' + ent(g.sinTipo) + '</span>' : '') + '</td>' +
         (conSaldo ? '<td class="num"' + (g.fin < 0 ? ' style="color:var(--rojo)"' : '') + '>' +
           soles(g.fin) + (g.incompleto ? '<span class="ob-sub">saldo estimado · datos sin verificar</span>' : '') +
           '</td>' : '') + '</tr>';
@@ -624,18 +633,21 @@ window.HOJA = {
         '<th>' + esc(primera) + '</th>' +
         (conSaldo ? '<th class="num">' + esc(rotIni) + '</th>' : '') +
         '<th class="num">Ingresos</th><th class="num">Egresos</th>' +
+        '<th class="num">Traspasos recibidos</th><th class="num">Traspasos enviados</th>' +
         (conSaldo ? '<th class="num">' + esc(rotFin) + '</th>' : '') +
         '</tr></thead><tbody>';
       if (!grupos.length) {
         t += '<tr><td class="obra">' + NEc + '</td>' +
           '<td class="num">' + NEc + '</td><td class="num">' + NEc + '</td>' +
+          '<td class="num">' + NEc + '</td><td class="num">' + NEc + '</td>' +
           (conSaldo ? '<td class="num">' + NEc + '</td><td class="num">' + NEc + '</td>' : '') +
           '</tr>';
       }
-      var T = {ini: null, tr: 0, e: 0, s: 0, ti: 0, ts: 0, fin: 0, incompleto: false};
+      var T = {ini: null, tr: 0, e: 0, s: 0, ti: 0, ts: 0, fin: 0, sinTipo: 0, incompleto: false};
       grupos.forEach(function (g) {
         if (g.ini !== null) T.ini = (T.ini || 0) + g.ini;
         T.tr += g.tr; T.e += g.e; T.s += g.s; T.ti += g.ti; T.ts += g.ts; T.fin += g.fin;
+        T.sinTipo += g.sinTipo;
         T.incompleto = T.incompleto || g.incompleto;
         t += filaC(g.k, g, false);
       });
@@ -697,10 +709,13 @@ window.HOJA = {
         '<th class="num">' + esc(this._rotIni) + '</th>' +
         '<th class="num">Ingresos ' + esc(this._rotMov) + '</th>' +
         '<th class="num">Egresos ' + esc(this._rotMov) + '</th>' +
+        '<th class="num">Traspasos recibidos</th>' +
+        '<th class="num">Traspasos enviados</th>' +
         '<th class="num">' + esc(this._rotFin) + '</th></tr></thead><tbody>';
       var T = {ini: 0, tr: 0, e: 0, s: 0, ti: 0, ts: 0, fin: 0, incompleto: false};
       if (!this._vista.length) {
         h += '<tr><td class="obra">' + NE + '</td><td class="num">' + NE + '</td>' +
+          '<td class="num">' + NE + '</td><td class="num">' + NE + '</td>' +
           '<td class="num">' + NE + '</td><td class="num">' + NE + '</td>' +
           '<td class="num">' + NE + '</td></tr>';
       }
@@ -712,23 +727,21 @@ window.HOJA = {
           (x.nota ? '<span class="ob-sub"> ' + esc(x.nota) + '</span>' : '') +
           celBrecha(x.cuenta) + '</td>' +
           '<td class="num"' + rojo(x.ini || 0) + '>' + (x.ini !== null ? soles(x.ini) : NE) + '</td>' +
-          '<td class="num">' + soles(x.e + x.tr + x.ti) +
-          (x.tr ? '<span class="ob-sub">presupuesto ' + soles(x.tr) + '</span>' : '') +
-          (x.ti ? '<span class="ob-sub">traspasos recibidos ' + soles(x.ti) + '</span>' : '') + '</td>' +
-          '<td class="num">' + soles(x.s + x.ts) +
-          (x.ts ? '<span class="ob-sub">gastos ' + soles(x.s) + '</span>' : '') +
-          (x.ts ? '<span class="ob-sub">traspasos enviados ' + soles(x.ts) + '</span>' : '') + '</td>' +
+          '<td class="num">' + soles(x.e + x.tr) +
+          (x.tr ? '<span class="ob-sub">presupuesto ' + soles(x.tr) + '</span>' : '') + '</td>' +
+          '<td class="num">' + soles(x.s) + '</td>' +
+          '<td class="num">' + soles(x.ti) + '</td>' +
+          '<td class="num">' + soles(x.ts) + '</td>' +
           '<td class="num"' + rojo(x.fin) + '>' + soles(x.fin) + '</td></tr>';
       });
       if (this._vista.length) {
         h += '<tr class="total"><td class="obra">TOTAL</td>' +
           '<td class="num"' + rojo(T.ini) + '>' + soles(T.ini) + '</td>' +
-          '<td class="num">' + soles(T.e + T.tr + T.ti) +
-          (T.tr ? '<span class="ob-sub">presupuesto ' + soles(T.tr) + '</span>' : '') +
-          (T.ti ? '<span class="ob-sub">traspasos recibidos ' + soles(T.ti) + '</span>' : '') + '</td>' +
-          '<td class="num">' + soles(T.s + T.ts) +
-          (T.ts ? '<span class="ob-sub">gastos ' + soles(T.s) + '</span>' : '') +
-          (T.ts ? '<span class="ob-sub">traspasos enviados ' + soles(T.ts) + '</span>' : '') + '</td>' +
+          '<td class="num">' + soles(T.e + T.tr) +
+          (T.tr ? '<span class="ob-sub">presupuesto ' + soles(T.tr) + '</span>' : '') + '</td>' +
+          '<td class="num">' + soles(T.s) + '</td>' +
+          '<td class="num">' + soles(T.ti) + '</td>' +
+          '<td class="num">' + soles(T.ts) + '</td>' +
           '<td class="num"' + rojo(T.fin) + '>' + soles(T.fin) +
           (T.incompleto ? '<span class="ob-sub">saldo estimado · datos sin verificar</span>' : '') + '</td></tr>';
       }
@@ -736,9 +749,11 @@ window.HOJA = {
         h += '<tr class="total"><td class="obra">Compras pendientes de pago · ' +
           ent(this._ocPendN) + ' órdenes</td>' +
           '<td class="num"></td><td class="num"></td><td class="num"></td>' +
+          '<td class="num"></td><td class="num"></td>' +
           '<td class="num" style="color:var(--rojo)">− ' + soles(this._ocPend) + '</td></tr>' +
           '<tr class="total"><td class="obra">Obligaciones por pagar en AXION · Administración</td>' +
           '<td class="num"></td><td class="num"></td><td class="num"></td>' +
+          '<td class="num"></td><td class="num"></td>' +
           '<td class="num">' + NE + '</td></tr>';
       }
       return h + '</tbody></table></div>';

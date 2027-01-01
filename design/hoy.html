@@ -1653,7 +1653,9 @@ window.HOJA = {
         return r[6] === iL && String(r[0]).slice(0, 7) === preQ; });
       movs.sort(function (a, b) { return b[4] - a[4]; });
       var colsD = [{rot: "Fecha"}, {rot: "Concepto"}, {rot: "Movimiento"},
-                   {rot: "Entró", num: true}, {rot: "Salió", num: true}];
+                   {rot: "Entró", num: true}, {rot: "Salió", num: true},
+                   {rot: "Traspasos recibidos", num: true},
+                   {rot: "Traspasos enviados", num: true}];
       hQ += '<h3>Los movimientos, de mayor a menor</h3>' + cabeza(colsD);
       if (!movs.length) hQ += filaNE(colsD);
       movs.forEach(function (r) {
@@ -1662,18 +1664,21 @@ window.HOJA = {
         var esTraspaso = r[7] === "otro" &&
           String(movL[r[1]] || "").trim().toLowerCase() === "movimiento entre cuentas";
         var tipo = String(r[8] || "").trim().toLowerCase();
-        var entra = !esSaldo && (r[7] === "venta" || r[7] === "presupuesto" ||
-          (esTraspaso && tipo === "ingreso"));
-        var sale = r[7] === "gasto" || (esTraspaso && tipo === "egreso");
+        var entra = !esSaldo && (r[7] === "venta" || r[7] === "presupuesto");
+        var sale = r[7] === "gasto";
+        var trEntrada = esTraspaso && tipo === "ingreso";
+        var trSalida = esTraspaso && tipo === "egreso";
         hQ += '<tr><td class="fecha">' + esc(r[0]) + '</td>' +
           '<td class="obra">' + esc(r[3] || NE) +
           (esSaldo ? '<span class="ob-sub">' + soles(r[4]) +
                      ' · no se suma · cargado dos veces · Administración</span>' : '') +
-          (esTraspaso && !entra && !sale ? '<span class="ob-sub">sentido no disponible</span>' : '') +
+          (esTraspaso && !trEntrada && !trSalida ? '<span class="ob-sub">sentido no disponible</span>' : '') +
           '</td><td>' + esc(movL[r[1]] || NE) + '</td>' +
           '<td class="num">' + (entra ? soles(r[4]) : "") + '</td>' +
           '<td class="num"' + (sale ? ' style="color:var(--rojo)"' : '') + '>' +
-          (sale ? soles(r[4]) : "") + '</td></tr>';
+          (sale ? soles(r[4]) : "") + '</td>' +
+          '<td class="num">' + (trEntrada ? soles(r[4]) : "") + '</td>' +
+          '<td class="num">' + (trSalida ? soles(r[4]) : "") + '</td></tr>';
       });
       if (movs.length)
         hQ += '<tr class="total"><td class="fecha">TOTAL</td>' +
@@ -1682,9 +1687,10 @@ window.HOJA = {
             ? '<span class="ob-sub">' + (movs.length - fQ.n) + ' fila' +
               (movs.length - fQ.n > 1 ? 's' : '') + ' «SALDO» más, que no suman</span>'
             : '') + '</td><td></td>' +
-          '<td class="num">' + soles(fQ.v + fQ.tr + (fQ.tr_entrada || 0)) + '</td>' +
+          '<td class="num">' + soles(fQ.v + fQ.tr) + '</td>' +
           '<td class="num"' + (fQ.s > 0 ? ' style="color:var(--rojo)"' : '') + '>' +
-          soles(fQ.s + (fQ.tr_salida || 0)) + '</td></tr>';
+          soles(fQ.s) + '</td><td class="num">' + soles(fQ.tr_entrada || 0) +
+          '</td><td class="num">' + soles(fQ.tr_salida || 0) + '</td></tr>';
       return hQ + cierra;
     }
 
