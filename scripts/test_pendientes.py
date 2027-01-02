@@ -42,6 +42,25 @@ class PendientesTests(unittest.TestCase):
             {"subpendientes": {"items": [{"name": "Validar pago"}]}}),
             [{"pendiente": "Validar pago"}])
 
+    def test_asocia_registros_hijo_al_pendiente_padre(self):
+        registros = pd.DataFrame([
+            {"id": "p-1", "area": "Marketing", "pending": "Campaña",
+             "status": "Pending"},
+            {"id": "p-2", "parent_id": "p-1", "area": "Marketing",
+             "pending": "Diseñar volante", "status": "Done"},
+        ])
+        with patch.object(pendientes.ingest, "fetch_axion_opcional",
+                          return_value=registros):
+            resultado = pendientes.resumen()
+
+        self.assertEqual(resultado["total"], 1)
+        principal = resultado["areas"][0]["pendientes"][0]
+        self.assertEqual(principal["pendiente"], "Campaña")
+        self.assertEqual(principal["subpendientes"], [
+            {"pendiente": "Diseñar volante", "estado": "Done",
+             "responsable": "Sin responsable"}
+        ])
+
 
 if __name__ == "__main__":
     unittest.main()

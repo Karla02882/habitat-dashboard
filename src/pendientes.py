@@ -157,6 +157,28 @@ def _normalizar_subpendientes(registro: dict) -> list[dict]:
     return salida
 
 
+def _id_registro(registro: dict, aliases: tuple[str, ...]) -> str:
+    claves = {_clave(k): v for k, v in registro.items()}
+    for alias in aliases:
+        valor = claves.get(_clave(alias))
+        if valor is None:
+            continue
+        if not isinstance(valor, (dict, list, tuple)) and pd.isna(valor):
+            continue
+        if isinstance(valor, dict):
+            valor = next((valor[k] for k in valor
+                          if _clave(k) in {"id", "_id", "value"}), "")
+        elif isinstance(valor, (list, tuple)):
+            valor = valor[0] if valor else ""
+            if isinstance(valor, dict):
+                valor = next((valor[k] for k in valor
+                              if _clave(k) in {"id", "_id", "value"}), "")
+        texto = _texto(valor)
+        if texto:
+            return texto
+    return ""
+
+
 def _obtener_alias(registro: dict, aliases: tuple[str, ...]) -> str:
     claves = {_clave(k): v for k, v in registro.items()}
     for alias in aliases:
@@ -183,8 +205,12 @@ def resumen() -> dict:
                 "Pending", "AXION no devolvió registros de Pending"),
         }
 
+    registros = df.to_dict("records")
     filas = []
-    for registro in df.to_dict("records"):
+    abiertos = []
+    identificadores = []
+    padres = []
+    for registro in registros:
         fila = {campo: _obtener(registro, campo) for campo in _CAMPOS}
         fila["subpendientes"] = _normalizar_subpendientes(registro)
         fila["fecha_registro"] = _fecha(
@@ -200,9 +226,40 @@ def resumen() -> dict:
         fila["responsable"] = fila["responsable"] or "Sin responsable"
         fila["proyecto"] = fila["proyecto"] or "Sin proyecto"
         fila["estado"] = fila["estado"] or "Sin estado"
-        if _abierto(fila):
+        identificadores.append(
+            _id_registro(registro, ("id", "_id", "pending_id", "task_id")))
+        padres.append(_id_registro(
+            registro, ("parent_id", "parent_pending_id", "parent_task_id",
+                       "pending_parent_id", "parent_pending", "parent_task",
+                       "parent")))
+        abierto = _abierto(fila)
+        abiertos.append(abierto)
+        if abierto:
             fila["pendiente"] = fila["pendiente"] or "Pendiente sin descripción"
-            filas.append(fila)
+        filas.append(fila)
+
+    por_id = {ident: index for index, ident in enumerate(identificadores) if ident}
+    hijos = set()
+    for index, parent_id in enumerate(padres):
+        padre = por_id.get(parent_id)
+        if padre is None or padre == index:
+            continue
+        if not abiertos[padre]:
+            continue
+        hijo = filas[index]
+        hijo_detalle = {
+            k: v for k, v in {
+                "pendiente": hijo["pendiente"] or "Subpendiente sin descripción",
+                "detalle": hijo["detalle"],
+                "estado": hijo["estado"],
+                "responsable": hijo["responsable"],
+                "fecha_limite": hijo["fecha_limite"],
+            }.items() if v
+        }
+        filas[padre]["subpendientes"].append(hijo_detalle)
+        hijos.add(index)
+    filas = [fila for index, fila in enumerate(filas)
+             if abiertos[index] and index not in hijos]
 
     por_area: dict[str, list[dict]] = {}
     for fila in filas:
