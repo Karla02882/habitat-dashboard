@@ -199,7 +199,18 @@ periodoMeta.anio = 2026;
 hoyMeta.pintar({estructura: {contratado: 16000000}}, datosMeta);
 assert.strictEqual(hoyMeta._metaY.metaA, 16000000);
 assert.strictEqual(hoyMeta._metaY.metaM, 16000000 / 12);
+const filaPendiente = hoyMeta._filaPendiente({
+  pendiente: "Renovar contrato", detalle: "Validar el nuevo plazo",
+  estado: "Pendiente", tipo: "Tarea", responsable: "Ana", proyecto: "Oficina",
+  fecha_limite: "2027-01-05",
+  subpendientes: [{pendiente: "Revisar cláusula", estado: "En proceso",
+    responsable: "Luis", fecha_limite: "2027-01-03"}]
+});
+assert(filaPendiente.includes("Validar el nuevo plazo"));
+assert(filaPendiente.includes("Subpendientes (1)"));
+assert(filaPendiente.includes("Revisar cláusula"));
+assert(filaPendiente.includes("En proceso · Luis · 2027-01-03"));
 assert(hoy2025.detalle("cm-0-1").includes("Detalle incompleto"));
 assert(!hoy.detalle("cm-0-12").includes("Detalle incompleto"));
 
-console.log("Separación de presupuestos y traspasos: pruebas aprobadas");
+console.log("Pruebas frontend de caja, metas y pendientes: aprobadas");

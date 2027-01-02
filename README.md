@@ -81,6 +81,8 @@ El control incluye 2025, el año actual y el anterior. Si falta la apertura de e
 el sentido de un traspaso, el saldo se muestra como estimado; no se arrastra
 un cierre con traspasos sin sentido al año siguiente. Si el detalle de movimientos
 está recortado, se advierte en la ventana; los totales proceden del control completo.
+En Resumen, los pendientes por área muestran la descripción y permiten desplegar
+los subpendientes recibidos desde AXION.
 
 ## Conexiones
 

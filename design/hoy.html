@@ -814,15 +814,7 @@ window.HOJA = {
             '<thead><tr><th>Pendiente</th><th>Estado · tipo</th>' +
             '<th>Responsable · proyecto</th><th>Fecha límite</th>' +
             '</tr></thead><tbody>';
-          items.slice(0, 4).forEach(function (x) {
-            h += '<tr><td>' + esc(x.pendiente) + '</td>' +
-              '<td>' + esc(x.estado) + '<span class="ob-sub">' +
-              esc(x.tipo) + '</span></td>' +
-              '<td>' + esc(x.responsable) + '<span class="ob-sub">' +
-              esc(x.proyecto) + '</span></td>' +
-              '<td class="fecha">' + esc(x.fecha_limite || 'Sin fecha') +
-              '</td></tr>';
-          });
+          items.slice(0, 4).forEach(function (x) { h += self._filaPendiente(x); });
           h += '</tbody></table></div>';
           if (items.length > 4) {
             h += '<button type="button" class="pa-mas abrible" data-abre="d-pendientes-' +
@@ -1437,6 +1429,32 @@ window.HOJA = {
       });
       return {area: grupo.area, total: pendientes.length, pendientes: pendientes};
     }).filter(function (grupo) { return grupo.total > 0; });
+  },
+
+  _filaPendiente: function (x) {
+    var h = '<tr><td>' + esc(x.pendiente);
+    var detalle = String(x.detalle || "").trim();
+    var subs = Array.isArray(x.subpendientes) ? x.subpendientes : [];
+    var subsTexto = subs.map(function (s) { return String(s.pendiente || ""); }).join(" · ");
+    if (detalle && detalle !== subsTexto && detalle !== x.pendiente)
+      h += '<span class="pa-detalle">' + esc(detalle) + '</span>';
+    if (subs.length) {
+      h += '<details class="pa-subdetalle"><summary>Subpendientes (' +
+        ent(subs.length) + ')</summary><ul class="pa-sublista">';
+      subs.forEach(function (sub) {
+        var metadata = [sub.estado, sub.responsable, sub.fecha_limite]
+          .filter(function (v) { return !!v; }).join(" · ");
+        h += '<li><span>' + esc(sub.pendiente) + '</span>' +
+          (metadata ? '<small>' + esc(metadata) + '</small>' : '') + '</li>';
+      });
+      h += '</ul></details>';
+    }
+    return h + '</td><td>' + esc(x.estado) + '<span class="ob-sub">' +
+      esc(x.tipo) + '</span></td>' +
+      '<td>' + esc(x.responsable) + '<span class="ob-sub">' +
+      esc(x.proyecto) + '</span></td>' +
+      '<td class="fecha">' + esc(x.fecha_limite || 'Sin fecha') +
+      '</td></tr>';
   },
 
   detalle: function (id, el) {
@@ -2074,14 +2092,7 @@ window.HOJA = {
         '<th>Pendiente</th><th>Estado · tipo</th>' +
         '<th>Responsable · proyecto</th><th>Fecha límite</th>' +
         '</tr></thead><tbody>';
-      pendientesResto.forEach(function (x) {
-        hPend += '<tr><td>' + esc(x.pendiente) + '</td>' +
-          '<td>' + esc(x.estado) + '<span class="ob-sub">' +
-          esc(x.tipo) + '</span></td>' +
-          '<td>' + esc(x.responsable) + '<span class="ob-sub">' +
-          esc(x.proyecto) + '</span></td>' +
-          '<td class="fecha">' + esc(x.fecha_limite || "Sin fecha") + '</td></tr>';
-      });
+      pendientesResto.forEach(function (x) { hPend += self._filaPendiente(x); });
       return hPend + '</tbody></table></div>';
     }
 

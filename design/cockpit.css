@@ -1066,6 +1066,12 @@ table.datos.pa-tabla td.fecha{white-space:normal}
   background:#F6F8FD;color:#1B3A7A;font:600 11.5px "Inter",system-ui,sans-serif;
   cursor:pointer}
 .pa-mas:hover{border-color:#1B3A7A;background:#EEF2FB}
+.pa-detalle{display:block;margin-top:4px;color:#6B7688;font-size:11px;line-height:1.45}
+.pa-subdetalle{margin-top:7px;color:#1B3A7A;font-size:11px}
+.pa-subdetalle summary{width:max-content;max-width:100%;cursor:pointer;font-weight:600}
+.pa-sublista{margin:5px 0 0;padding-left:17px;color:#0D1F3C}
+.pa-sublista li{padding:3px 0}
+.pa-sublista small{display:block;color:#6B7688;font-size:10.5px}
 .d-leyenda{display:flex;gap:16px;font-size:12px;color:#6B7688;margin-bottom:8px}
 .d-leyenda i{width:10px;height:10px;border-radius:3px;display:inline-block;
   margin-right:6px;vertical-align:-1px}

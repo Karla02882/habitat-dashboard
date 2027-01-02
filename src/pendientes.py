@@ -1,6 +1,7 @@
 """PENDIENTES POR ÁREA · entidad Pending de AXION."""
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
 
@@ -20,6 +21,12 @@ _CAMPOS = {
                   "pending_task", "task", "task_name", "task_title",
                   "task_detail", "task_description", "title", "description",
                   "details", "pendientes", "pending_items"),
+    "detalle": ("detail", "details", "task_detail", "task_description",
+                "description_detail", "pending_details", "observations"),
+    "subpendientes": ("subpendientes", "sub_pendientes", "subpending",
+                      "sub_pending", "subtasks", "sub_tasks", "subtasks_list",
+                      "sub_items", "pending_subtasks", "pending_children",
+                      "child_tasks", "children"),
     "proyecto": ("project", "proyecto", "project_name", "proyecto_nombre"),
     "responsable": ("responsible", "responsable", "responsible_name",
                     "assigned_to", "owner", "assigned_user",
@@ -63,13 +70,96 @@ def _fecha(valor: object) -> str:
     texto = _texto(valor)
     if not texto:
         return ""
-    fecha = pd.to_datetime(texto, dayfirst=True, errors="coerce")
+    if re.match(r"^\d{4}-\d{2}-\d{2}", texto):
+        fecha = pd.to_datetime(texto[:10], format="%Y-%m-%d", errors="coerce")
+    else:
+        fecha = pd.to_datetime(texto, dayfirst=True, errors="coerce")
     return "" if pd.isna(fecha) else fecha.strftime("%Y-%m-%d")
 
 
 def _obtener(registro: dict, campo: str) -> str:
     claves = {_clave(k): v for k, v in registro.items()}
     for alias in _CAMPOS[campo]:
+        valor = _texto(claves.get(_clave(alias)))
+        if valor:
+            return valor
+    return ""
+
+
+def _valores_anidados(registro: dict, aliases: tuple[str, ...]) -> list:
+    buscadas = {_clave(alias) for alias in aliases}
+
+    def buscar(valor: object) -> list:
+        if isinstance(valor, dict):
+            for clave, contenido in valor.items():
+                if _clave(clave) in buscadas and contenido is not None:
+                    if isinstance(contenido, float) and pd.isna(contenido):
+                        continue
+                    if isinstance(contenido, str) and not contenido.strip():
+                        continue
+                    return _lista(contenido)
+            for contenido in valor.values():
+                encontrados = buscar(contenido)
+                if encontrados:
+                    return encontrados
+        elif isinstance(valor, (list, tuple)):
+            for contenido in valor:
+                encontrados = buscar(contenido)
+                if encontrados:
+                    return encontrados
+        return []
+
+    return buscar(registro)
+
+
+def _lista(valor: object) -> list:
+    if isinstance(valor, str):
+        texto = valor.strip()
+        if texto.startswith(("[", "{")):
+            try:
+                valor = json.loads(texto)
+            except json.JSONDecodeError:
+                return [valor] if texto else []
+        else:
+            return [valor] if texto else []
+    if isinstance(valor, dict):
+        for clave in ("items", "data", "results", "records", "values",
+                      "subpendientes", "sub_pendientes", "subtasks",
+                      "sub_tasks", "children"):
+            if clave in valor and isinstance(valor[clave], (dict, list, tuple)):
+                return _lista(valor[clave])
+        return [valor]
+    if isinstance(valor, (list, tuple)):
+        return list(valor)
+    return []
+
+
+def _normalizar_subpendientes(registro: dict) -> list[dict]:
+    salida = []
+    campos = {
+        "pendiente": ("pending", "pendiente", "task", "title", "name",
+                      "description", "text", "detail"),
+        "estado": ("status", "estado", "state"),
+        "responsable": ("responsible", "responsable", "assigned_to", "owner"),
+        "fecha_limite": ("deadline", "due_date", "fecha_limite", "end_date"),
+    }
+    for bruto in _valores_anidados(registro, _CAMPOS["subpendientes"]):
+        if not isinstance(bruto, dict):
+            nombre = _texto(bruto)
+            sub = {"pendiente": nombre}
+        else:
+            sub = {campo: _obtener_alias(bruto, aliases)
+                   for campo, aliases in campos.items()}
+            sub["fecha_limite"] = _fecha(
+                _obtener_alias(bruto, campos["fecha_limite"]))
+        if sub.get("pendiente"):
+            salida.append({k: v for k, v in sub.items() if v})
+    return salida
+
+
+def _obtener_alias(registro: dict, aliases: tuple[str, ...]) -> str:
+    claves = {_clave(k): v for k, v in registro.items()}
+    for alias in aliases:
         valor = _texto(claves.get(_clave(alias)))
         if valor:
             return valor
@@ -96,6 +186,7 @@ def resumen() -> dict:
     filas = []
     for registro in df.to_dict("records"):
         fila = {campo: _obtener(registro, campo) for campo in _CAMPOS}
+        fila["subpendientes"] = _normalizar_subpendientes(registro)
         fila["fecha_registro"] = _fecha(
             next((registro[k] for k in registro
                   if _clave(k) in {_clave(x) for x in _CAMPOS["fecha_registro"]}
