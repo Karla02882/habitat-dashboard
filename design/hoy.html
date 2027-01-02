@@ -1436,12 +1436,16 @@ window.HOJA = {
     var detalle = String(x.detalle || "").trim();
     var subs = Array.isArray(x.subpendientes) ? x.subpendientes : [];
     var subsTexto = subs.map(function (s) { return String(s.pendiente || ""); }).join(" · ");
-    h += '<details class="pa-subdetalle"><summary>' +
-      (subs.length ? (x.es_checklist ? 'Checklist activo (' : 'Subpendientes (') +
-        ent(subs.length) + ')' : 'Ver detalle') +
-      '</summary>';
-    if (detalle && detalle !== subsTexto && detalle !== x.pendiente)
-      h += '<span class="pa-detalle">' + esc(detalle) + '</span>';
+    var tieneDetalle = detalle && detalle !== subsTexto &&
+      detalle !== x.pendiente;
+    if (subs.length || tieneDetalle) {
+      h += '<details class="pa-subdetalle"><summary>' +
+        (subs.length ? (x.es_checklist ? 'Checklist activo (' :
+          'Subpendientes (') + ent(subs.length) + ')' : 'Ver detalle') +
+        '</summary>';
+      if (tieneDetalle)
+        h += '<span class="pa-detalle">' + esc(detalle) + '</span>';
+    }
     if (subs.length) {
       h += '<ul class="pa-sublista">';
       subs.forEach(function (sub) {
@@ -1452,10 +1456,8 @@ window.HOJA = {
           (metadata ? '<small>' + esc(metadata) + '</small>' : '') + '</li>';
       });
       h += '</ul>';
-    } else h += '<span class="pa-detalle">' +
-      (x.es_checklist ? 'Checklist sin pendientes registrados' :
-        'Sin subpendientes registrados') + '</span>';
-    h += '</details>';
+    }
+    if (subs.length || tieneDetalle) h += '</details>';
     return h + '</td><td>' + esc(x.estado) + '<span class="ob-sub">' +
       esc(x.tipo) + '</span></td>' +
       '<td>' + esc(x.responsable) + '<span class="ob-sub">' +

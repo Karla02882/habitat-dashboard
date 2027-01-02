@@ -211,6 +211,19 @@ assert(filaPendiente.includes("Validar el nuevo plazo"));
 assert(filaPendiente.includes("Checklist activo (1)"));
 assert(filaPendiente.includes("Revisar cláusula"));
 assert(filaPendiente.includes("En proceso · Luis · 2027-01-03"));
+const filaSinContenido = hoyMeta._filaPendiente({
+  pendiente: "Enviar reporte", estado: "Pendiente", tipo: "Tarea",
+  responsable: "Ana", proyecto: "Oficina", subpendientes: []
+});
+assert(!filaSinContenido.includes("Ver detalle"));
+assert(!filaSinContenido.includes("pa-subdetalle"));
+const filaConDetalle = hoyMeta._filaPendiente({
+  pendiente: "Revisar contrato", detalle: "Validar el nuevo plazo",
+  estado: "Pendiente", tipo: "Tarea", responsable: "Ana", proyecto: "Oficina",
+  subpendientes: []
+});
+assert(filaConDetalle.includes("Ver detalle"));
+assert(filaConDetalle.includes("Validar el nuevo plazo"));
 assert(hoy2025.detalle("cm-0-1").includes("Detalle incompleto"));
 assert(!hoy.detalle("cm-0-12").includes("Detalle incompleto"));
 
