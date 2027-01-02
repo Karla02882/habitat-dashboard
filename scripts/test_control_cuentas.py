@@ -85,6 +85,34 @@ class ControlCuentasTests(unittest.TestCase):
         self.assertIsNone(cuenta["ap"])
         self.assertEqual(cuenta["meses"][0]["ax"], 0)
 
+    def test_publica_2025_sin_cambiar_el_arrastre_de_2026(self):
+        df = pd.DataFrame([
+            ("2025-01-03", "Venta al detalle", "Ingreso", "venta", 40, "BCP"),
+            ("2025-01-04", "Movimiento entre cuentas", "Egreso", "otro", 25, "BCP"),
+            ("2025-01-05", "Venta al detalle", "Ingreso", "venta", 10, "BBVA"),
+            ("2026-01-06", "Gasto Operativo", "Egreso", "gasto", 20, "BCP"),
+        ], columns=["fecha", "movimiento", "tipo_movimiento", "clase", "monto_n", "cuenta"])
+        df["fecha_n"] = pd.to_datetime(df["fecha"])
+        df["concepto"] = ""
+        aperturas = {"BCP": {"2025-01": 100, "2026-01": 500},
+                     "BBVA": {"2025-01": 50}}
+        with patch.object(movimientos, "aperturas", return_value=aperturas) as leer, \
+                patch.object(reloj, "ahora", return_value=datetime(2027, 1, 1, 12)):
+            publicado = control_cuentas.controles_publicables(df, 2027)
+
+        leer.assert_called_once()
+        self.assertEqual(set(publicado["anteriores"]), {"2025", "2026"})
+        historia = {c["cu"]: c for c in publicado["anteriores"]["2025"]["cuentas"]}
+        self.assertEqual(historia["BCP"]["meses"][0]["tr_salida"], 25)
+        self.assertEqual(historia["BCP"]["meses"][0]["ax"], 115)
+        self.assertEqual(historia["BCP"]["meses"][-1]["ax"], 115)
+        anterior = {c["cu"]: c for c in publicado["anteriores"]["2026"]["cuentas"]}
+        actual = {c["cu"]: c for c in publicado["cuentas"]}
+        self.assertEqual(anterior["BCP"]["meses"][-1]["ax"], 480)
+        self.assertEqual(actual["BCP"]["ap"], 480)
+        self.assertIsNone(anterior["BBVA"]["ap"])
+        self.assertIsNone(actual["BBVA"]["ap"])
+
     def test_libro_conserva_tipo_del_movimiento(self):
         df = pd.DataFrame([{
             "fecha_n": pd.Timestamp("2026-12-30"), "movimiento": "Movimiento entre cuentas",

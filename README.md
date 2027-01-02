@@ -69,9 +69,10 @@ En Caja, los movimientos entre cuentas se suman o restan del saldo según su
 sentido en AXION y se muestran en columnas separadas de ingresos y egresos.
 En Resumen, la ventana «El dinero, cuenta por cuenta» sigue el año y mes del
 filtro principal y muestra sus saldos, movimientos y traspasos por separado.
-El control incluye el año actual y el anterior. Si falta la apertura de enero o
+El control incluye 2025, el año actual y el anterior. Si falta la apertura de enero o
 el sentido de un traspaso, el saldo se muestra como estimado; no se arrastra
-un cierre con traspasos sin sentido al año siguiente.
+un cierre con traspasos sin sentido al año siguiente. Si el detalle de movimientos
+está recortado, se advierte en la ventana; los totales proceden del control completo.
 
 ## Conexiones
 

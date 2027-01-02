@@ -184,13 +184,14 @@ def _congelados() -> dict:
     return out
 
 
-def control(df, anio: int | None = None, anterior: dict | None = None) -> dict:
+def control(df, anio: int | None = None, anterior: dict | None = None,
+            aperturas: dict | None = None) -> dict:
     """El cuadro completo. `df` son los movimientos crudos de AXION."""
     import pandas as pd
     from src import movimientos, periodo, reloj
 
     anio = periodo.ANIO if anio is None else anio
-    ap = movimientos.aperturas()
+    ap = movimientos.aperturas() if aperturas is None else aperturas
     adm = _excel_administracion() if anio == ANIO else {}
     adm_cmac = _libro_cmac() if anio == ANIO else {}
     banco = _banco_externo() if anio == ANIO else {}
@@ -297,3 +298,16 @@ def control(df, anio: int | None = None, anterior: dict | None = None) -> dict:
             "banco": "saldos que Administración bajó del banco" if banco else "no disponible acá",
         },
     }
+
+
+def controles_publicables(df, anio: int) -> dict:
+    """Publica 2025 además del año actual y anterior, sin alterar su arrastre."""
+    from src import movimientos
+
+    aperturas = movimientos.aperturas()
+    anterior = control(df, anio - 1, aperturas=aperturas)
+    actual = control(df, anio, anterior, aperturas=aperturas)
+    actual["anteriores"] = {str(anio - 1): anterior}
+    if anio > 2026:
+        actual["anteriores"]["2025"] = control(df, 2025, aperturas=aperturas)
+    return actual

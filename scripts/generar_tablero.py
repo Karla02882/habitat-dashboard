@@ -674,11 +674,7 @@ def payload() -> dict:
         print(f"   {nombres[str(m)]}   ({time.time() - _t_mes:.0f} s)")
 
     def _control_cuentas():
-        crudo = movimientos.crudo()
-        anterior = control_cuentas.control(crudo, periodo.ANIO - 1)
-        actual = control_cuentas.control(crudo, periodo.ANIO, anterior)
-        actual["anteriores"] = {str(periodo.ANIO - 1): anterior}
-        return actual
+        return control_cuentas.controles_publicables(movimientos.crudo(), periodo.ANIO)
 
     _cc_pub = _sin_caerse(
         "control mes a mes por cuenta (src/control_cuentas.py)",

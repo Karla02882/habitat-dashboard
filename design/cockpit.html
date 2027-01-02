@@ -1765,6 +1765,13 @@ window.REGISTRO = {};
         var cuL = LF.cuenta || [], movL = LF.mov || [];
         var iL = cuL.indexOf(cQ.cu === "SIN BANCO" ? "" : cQ.cu);
         var preQ = String(anioControl) + "-" + (nMes < 10 ? "0" : "") + nMes;
+        var fechaMasAntigua = "";
+        (LF.f || []).forEach(function (r) {
+          var fecha = String(r[0] || "");
+          if (fecha && (!fechaMasAntigua || fecha < fechaMasAntigua)) fechaMasAntigua = fecha;
+        });
+        var detalleRecortado = LF.recortado &&
+          (!fechaMasAntigua || preQ <= fechaMasAntigua.slice(0, 7));
         var movs = (LF.f || []).filter(function (r) {
           return r[6] === iL && String(r[0]).slice(0, 7) === preQ; });
         movs.sort(function (a, b) { return b[4] - a[4]; });
@@ -1772,7 +1779,9 @@ window.REGISTRO = {};
                      {rot: "Entró", num: true}, {rot: "Salió", num: true},
                      {rot: "Traspasos recibidos", num: true},
                      {rot: "Traspasos enviados", num: true}];
-        hQ += '<h3>Los movimientos, de mayor a menor</h3>' + cabeza(colsD);
+        hQ += '<h3>Los movimientos, de mayor a menor</h3>' +
+          (detalleRecortado ? '<p>Detalle incompleto: el libro publicado está recortado. ' +
+            'Los totales corresponden al control completo de AXION.</p>' : '') + cabeza(colsD);
         if (!movs.length) hQ += filaNE(colsD);
         movs.forEach(function (r) {
           var esSaldo = r[7] === "presupuesto" &&

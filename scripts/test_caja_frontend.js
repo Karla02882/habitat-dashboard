@@ -121,4 +121,21 @@ assert(filaSinApertura[0].includes("sin saldo inicial"));
 assert.strictEqual(filaSinApertura[1], "No existe");
 assert.strictEqual(filas(hoySinApertura.detalle("d-saldo")).find(r => r[0] === "TOTAL")[1], "No existe");
 
+const cuenta2025 = {cu: cuenta, banco: "BCP", ap: 100, meses: [{
+  m: 1, ax: 115, v: 40, tr: 0, s: 0, tr_entrada: 0, tr_salida: 25, n: 2
+}]};
+const datos2025 = {...datos, control_cuentas: {...datos.control_cuentas,
+  anteriores: {...datos.control_cuentas.anteriores, "2025": {cuentas: [cuenta2025]}}},
+  libro: {filas: {cuenta: [cuenta], mov: ["Venta al detalle"], recortado: 1,
+    f: [["2025-02-01", 0, 0, "Prueba", 10, 0, 0, "venta", "Ingreso"]]}}};
+const hoy2025 = cargarHoja("hoy.html", datos2025, {hist: false, anio: 2025, mes: 1});
+assert.deepStrictEqual(filas(hoy2025.detalle("d-saldo")).find(r => r[0] === cuenta),
+  [cuenta, "100.00", "40.00", "0.00", "0.00", "25.00", "115.00"]);
+const caja2025 = cargarHoja("caja.html", datos2025, {hist: false, anio: 2025, mes: 1});
+caja2025.pintar({}, datos2025);
+assert.deepStrictEqual(filas(caja2025.detalle("k-tengo")).find(r => r[0] === cuenta),
+  [cuenta, "100.00", "40.00", "0.00", "0.00", "25.00", "115.00"]);
+assert(hoy2025.detalle("cm-0-1").includes("Detalle incompleto"));
+assert(!hoy.detalle("cm-0-12").includes("Detalle incompleto"));
+
 console.log("Separación de traspasos: pruebas aprobadas");
