@@ -181,6 +181,24 @@ hoySinControl._salioMes = {1: 5};
 hoySinControl._anioCaja = 2025;
 assert.deepStrictEqual(filas(hoySinControl._tablaCadena({arranque: {total: 100}}, ["", "Enero"]))[1].slice(1),
   ["100.00", "40.00", "20.00", "5.00", "155.00"]);
+const periodoMeta = {hist: false, anio: 2025, mes: null};
+const hoyMeta = cargarHoja("hoy.html", datos, periodoMeta);
+const datosMeta = {
+  ...datos, metas_gerencia: {meta_mensual_firmado: 1333333.33,
+    metas_anuales_firmado: {"2025": 14000000, "2026": 16000000}, meta_unidades_asesor: 4},
+  flujo: {anio: 2027, meses: [{mes: 12, pasado: true}]},
+  meses: {"12": {estructura: {contratado: 16000000}},
+    "2025-12": {estructura: {contratado: 14000000}},
+    "2026-12": {estructura: {contratado: 16000000}}}
+};
+hoyMeta.pintar({estructura: {contratado: 14000000}}, datosMeta);
+assert.strictEqual(hoyMeta._metaY.metaA, 14000000);
+assert.strictEqual(hoyMeta._metaY.metaM, 14000000 / 12);
+assert.strictEqual(hoyMeta._metaY.firm, 14000000);
+periodoMeta.anio = 2026;
+hoyMeta.pintar({estructura: {contratado: 16000000}}, datosMeta);
+assert.strictEqual(hoyMeta._metaY.metaA, 16000000);
+assert.strictEqual(hoyMeta._metaY.metaM, 16000000 / 12);
 assert(hoy2025.detalle("cm-0-1").includes("Detalle incompleto"));
 assert(!hoy.detalle("cm-0-12").includes("Detalle incompleto"));
 

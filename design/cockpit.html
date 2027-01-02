@@ -22,7 +22,7 @@
            alt="Habitat Inmobiliaria">
       <div class="hoja-nombre" id="hoja-nombre">Cockpit</div>
       <div class="cabecera-der" id="cab-der"
-           data-version="v53 · d2261c0 · 2027-01-01">cargando…</div>
+           data-version="v54 · 3e36f88 · 2027-01-01">cargando…</div>
       <button class="btn-act" id="btn-act" title="Actualizar ahora" aria-label="Actualizar ahora">Actualizar ahora</button>
       <button class="btn-instalar" id="btn-instalar" type="button" title="Instalar la app" aria-label="Instalar la app" hidden>Instalar app</button>
       <a class="salir" id="salir" href="/salir" hidden>Salir</a>
@@ -606,7 +606,7 @@ window.REGISTRO = {};
         (gastosPendCAC.length ? ' · ' + ent(gastosPendCAC.length) + ' por validar' : '') + ' · ' +
         esc(prefP || 'todos los años') + '</div></div>';
 
-      var mesY = esMes ? pp.mes : mesTope;
+      var mesY = pp.mes || mesTope;
       var tipoDe = function (u) {
         u = String(u || "").toUpperCase();
         if (u.indexOf("DPTO") === 0) return "Departamentos";
@@ -659,9 +659,12 @@ window.REGISTRO = {};
                 leads: lds, tipos: tipos, asesores: asesores, hasta: hasta || null};
       };
       var hayAnt = mesY > 1 || !!(D.meses || {})[(anioCaja - 1) + "-12"];
-      var dNow = datosMes(mesY),
+      var anioMeta = Number(pp.anio || anioCaja);
+      var mesesVivos = vivos.map(function (m) { return m.mes; });
+      var dNow = datosMes(mesY, null, anioMeta),
           dAnt = !hayAnt ? null
-               : (mesY > 1 ? datosMes(mesY - 1) : datosMes(12, null, anioCaja - 1));
+               : (mesY > 1 ? datosMes(mesY - 1, null, anioMeta)
+                           : datosMes(12, null, anioMeta - 1));
       var rotAnt = mesY > 1 ? MESLY[mesY - 1] : "Diciembre " + (anioCaja - 1);
       var deltaY = function (a, b) {
         return (b && b > 0) ? (100 * (a - b) / b) : null; };
@@ -669,17 +672,28 @@ window.REGISTRO = {};
       var dU = dAnt ? deltaY(dNow.unidades, dAnt.unidades) : null;
       var dL = dAnt ? deltaY(dNow.leads, dAnt.leads) : null;
       var metasG = D.metas_gerencia || {};
-      var metaM = metasG.meta_mensual_firmado || 0;
+      var metasAnuales = metasG.metas_anuales_firmado || {};
+      var metaA = Number(metasAnuales[String(anioMeta)]) ||
+        (metasG.meta_mensual_firmado || 0) * 12;
+      var metaM = metaA / 12;
       var metaU = metasG.meta_unidades_asesor || 0;
       var pctMeta = metaM > 0 ? 100 * dNow.firmado / metaM : null;
 
-      var modoMeta = esMes ? "mes" : (esAnio ? "anio" : "no");
-      var metaA = metaM > 0 ? 12 * metaM : 0;
+      var modoMeta = pp.hist ? "no" : (pp.mes ? "mes" : "anio");
       var firmMeta = modoMeta === "mes" ? dNow.firmado : (E.contratado || 0);
       var metaVista = modoMeta === "mes" ? metaM : (modoMeta === "anio" ? metaA : 0);
+      var mesesMeta = anioMeta === anioCaja ? mesesVivos.slice() : [];
+      if (anioMeta !== anioCaja) {
+        for (var mmMeta = 1; mmMeta <= 12; mmMeta++) {
+          if ((D.meses || {}).hasOwnProperty(anioMeta + "-" + mmMeta))
+            mesesMeta.push(mmMeta);
+        }
+      }
+      if (!mesesMeta.length && pp.mes) mesesMeta.push(pp.mes);
+      var mesMetaTope = mesesMeta.length ? mesesMeta[mesesMeta.length - 1] : mesTope;
       var pctVista = metaVista > 0 ? 100 * firmMeta / metaVista : null;
       var perMeta = modoMeta === "mes" ? MESLY[mesY]
-        : (modoMeta === "anio" ? String(anioCaja)
+        : (modoMeta === "anio" ? String(anioMeta)
            : (pp.hist ? "todos los años"
               : String(pp.anio || "") + (pp.mes ? " · " + MESLY[pp.mes] : "")));
       var asesAnio = {};
@@ -690,13 +704,13 @@ window.REGISTRO = {};
         });
       });
 
-      var mesesVivos = vivos.map(function (m) { return m.mes; });
       var serieFirmado = {}, seriePctMeta = {};
-      mesesVivos.forEach(function (mm) {
-        var dm = datosMes(mm);
+      mesesMeta.forEach(function (mm) {
+        var dm = datosMes(mm, null, anioMeta);
         serieFirmado[mm] = dm.firmado;
         seriePctMeta[mm] = metaM > 0 ? 100 * dm.firmado / metaM : 0;
       });
+      var mesesVivos = mesesMeta;
       var MES3CH = ["", "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul",
                     "Ago", "Set", "Oct", "Nov", "Dic"];
       var chispa = function (serie, sufijo, bajo, extra) {
@@ -771,7 +785,7 @@ window.REGISTRO = {};
         '<div class="d-pie">' +
         (modoMeta === "mes" ? 'meta mensual · ' + ent(metaU) + ' unidades por asesor'
          : modoMeta === "anio" ? 'meta anual · 12 × ' + solesM(metaM) + ' · a ' +
-           esc(MESLY[mesTope]) + ' ' + solesM(metaM * mesTope)
+           esc(MESLY[mesMetaTope]) + ' ' + solesM(metaM * mesMetaTope)
          : 'meta de ' + esc(perMeta) + ': No existe') + '</div>' +
         (metaM > 0 && modoMeta !== "no"
           ? chispa(seriePctMeta, '%', 100, {rot: "Firmado", serie: serieFirmado}) : '') + '</div>';

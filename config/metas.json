@@ -1,5 +1,9 @@
 {
   "fuente": "nota de Yean",
   "meta_mensual_firmado": 1333333.33,
+  "metas_anuales_firmado": {
+    "2025": 14000000,
+    "2026": 16000000
+  },
   "meta_unidades_asesor": 4
 }

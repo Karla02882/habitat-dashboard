@@ -65,6 +65,11 @@ se conserva la última publicada y se reintenta; `/estado` muestra el último er
 Las fuentes cargadas manualmente, como los cierres de ContaSis, requieren importar
 datos nuevos.
 
+En Resumen, «¿Llegamos a la meta?» usa las metas anuales de ventas firmadas
+definidas por año en `config/metas.json`: S/ 14 millones para 2025 y S/ 16
+millones para 2026. La meta mensual correspondiente se calcula entre los doce
+meses del año.
+
 En Caja, los movimientos entre cuentas se suman o restan del saldo según su
 sentido en AXION y se muestran en columnas separadas de ingresos y egresos.
 Los presupuestos reconocidos por AXION se muestran aparte de los ingresos y
