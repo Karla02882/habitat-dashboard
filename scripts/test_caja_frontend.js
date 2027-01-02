@@ -203,11 +203,12 @@ const filaPendiente = hoyMeta._filaPendiente({
   pendiente: "Renovar contrato", detalle: "Validar el nuevo plazo",
   estado: "Pendiente", tipo: "Tarea", responsable: "Ana", proyecto: "Oficina",
   fecha_limite: "2027-01-05",
+  es_checklist: true,
   subpendientes: [{pendiente: "Revisar cláusula", estado: "En proceso",
     responsable: "Luis", fecha_limite: "2027-01-03"}]
 });
 assert(filaPendiente.includes("Validar el nuevo plazo"));
-assert(filaPendiente.includes("Subpendientes (1)"));
+assert(filaPendiente.includes("Checklist activo (1)"));
 assert(filaPendiente.includes("Revisar cláusula"));
 assert(filaPendiente.includes("En proceso · Luis · 2027-01-03"));
 assert(hoy2025.detalle("cm-0-1").includes("Detalle incompleto"));

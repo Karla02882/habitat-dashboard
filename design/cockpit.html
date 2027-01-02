@@ -22,7 +22,7 @@
            alt="Habitat Inmobiliaria">
       <div class="hoja-nombre" id="hoja-nombre">Cockpit</div>
       <div class="cabecera-der" id="cab-der"
-           data-version="v56 · 5c756ed · 2027-01-02">cargando…</div>
+           data-version="v57 · 22c1398 · 2027-01-02">cargando…</div>
       <button class="btn-act" id="btn-act" title="Actualizar ahora" aria-label="Actualizar ahora">Actualizar ahora</button>
       <button class="btn-instalar" id="btn-instalar" type="button" title="Instalar la app" aria-label="Instalar la app" hidden>Instalar app</button>
       <a class="salir" id="salir" href="/salir" hidden>Salir</a>
@@ -1479,7 +1479,8 @@ window.REGISTRO = {};
       var subs = Array.isArray(x.subpendientes) ? x.subpendientes : [];
       var subsTexto = subs.map(function (s) { return String(s.pendiente || ""); }).join(" · ");
       h += '<details class="pa-subdetalle"><summary>' +
-        (subs.length ? 'Subpendientes (' + ent(subs.length) + ')' : 'Ver detalle') +
+        (subs.length ? (x.es_checklist ? 'Checklist activo (' : 'Subpendientes (') +
+          ent(subs.length) + ')' : 'Ver detalle') +
         '</summary>';
       if (detalle && detalle !== subsTexto && detalle !== x.pendiente)
         h += '<span class="pa-detalle">' + esc(detalle) + '</span>';
@@ -1493,7 +1494,9 @@ window.REGISTRO = {};
             (metadata ? '<small>' + esc(metadata) + '</small>' : '') + '</li>';
         });
         h += '</ul>';
-      } else h += '<span class="pa-detalle">Sin subpendientes registrados</span>';
+      } else h += '<span class="pa-detalle">' +
+        (x.es_checklist ? 'Checklist sin pendientes registrados' :
+          'Sin subpendientes registrados') + '</span>';
       h += '</details>';
       return h + '</td><td>' + esc(x.estado) + '<span class="ob-sub">' +
         esc(x.tipo) + '</span></td>' +

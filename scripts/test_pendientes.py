@@ -42,6 +42,30 @@ class PendientesTests(unittest.TestCase):
             {"subpendientes": {"items": [{"name": "Validar pago"}]}}),
             [{"pendiente": "Validar pago"}])
 
+    def test_incluye_items_de_checklist_anidado_y_estado_de_marcado(self):
+        registros = pd.DataFrame([{
+            "area": "Gerencia",
+            "pending": "Pendientes del CEO",
+            "checklist": {
+                "active": True,
+                "items": [
+                    {"text": "Revisar informe", "checked": False},
+                    {"title": "Aprobar presupuesto", "is_completed": True},
+                ],
+            },
+            "status": "En seguimiento",
+        }])
+        with patch.object(pendientes.ingest, "fetch_axion_opcional",
+                          return_value=registros):
+            resultado = pendientes.resumen()
+
+        fila = resultado["areas"][0]["pendientes"][0]
+        self.assertTrue(fila["es_checklist"])
+        self.assertEqual(fila["subpendientes"], [
+            {"pendiente": "Revisar informe", "estado": "Pendiente"},
+            {"pendiente": "Aprobar presupuesto", "estado": "Completado"},
+        ])
+
     def test_asocia_registros_hijo_al_pendiente_padre(self):
         registros = pd.DataFrame([
             {"id": "p-1", "area": "Marketing", "pending": "Campaña",

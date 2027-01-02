@@ -10,6 +10,8 @@ import pandas as pd
 from . import ingest
 
 
+_CHECKLIST = ("checklist", "check_list", "checklist_items",
+              "check_list_items", "checklist_tasks", "pending_checklist")
 _CAMPOS = {
     "area": ("area", "area_name", "area_label", "responsible_area",
              "area_responsable", "department"),
@@ -26,7 +28,7 @@ _CAMPOS = {
     "subpendientes": ("subpendientes", "sub_pendientes", "subpending",
                       "sub_pending", "subtasks", "sub_tasks", "subtasks_list",
                       "sub_items", "pending_subtasks", "pending_children",
-                      "child_tasks", "children"),
+                      "child_tasks", "children", *_CHECKLIST),
     "proyecto": ("project", "proyecto", "project_name", "proyecto_nombre"),
     "responsable": ("responsible", "responsable", "responsible_name",
                     "assigned_to", "owner", "assigned_user",
@@ -125,7 +127,8 @@ def _lista(valor: object) -> list:
     if isinstance(valor, dict):
         for clave in ("items", "data", "results", "records", "values",
                       "subpendientes", "sub_pendientes", "subtasks",
-                      "sub_tasks", "children"):
+                      "sub_tasks", "checklist", "check_list",
+                      "checklist_items", "tasks", "children"):
             if clave in valor and isinstance(valor[clave], (dict, list, tuple)):
                 return _lista(valor[clave])
         return [valor]
@@ -138,7 +141,8 @@ def _normalizar_subpendientes(registro: dict) -> list[dict]:
     salida = []
     campos = {
         "pendiente": ("pending", "pendiente", "task", "title", "name",
-                      "description", "text", "detail"),
+                      "description", "text", "detail", "item", "content",
+                      "label"),
         "estado": ("status", "estado", "state"),
         "responsable": ("responsible", "responsable", "assigned_to", "owner"),
         "fecha_limite": ("deadline", "due_date", "fecha_limite", "end_date"),
@@ -150,6 +154,26 @@ def _normalizar_subpendientes(registro: dict) -> list[dict]:
         else:
             sub = {campo: _obtener_alias(bruto, aliases)
                    for campo, aliases in campos.items()}
+            if not sub["estado"]:
+                completado = next((bruto[k] for k in bruto
+                                   if _clave(k) in {
+                                       "checked", "is_checked", "completed",
+                                       "is_completed", "done", "is_done",
+                                       "complete", "is_complete",
+                                   }), None)
+                if isinstance(completado, bool):
+                    sub["estado"] = (
+                        "Completado" if completado else "Pendiente")
+                elif isinstance(completado, str):
+                    valor_marcado = _clave(completado)
+                    if valor_marcado in {
+                            "true", "1", "yes", "si", "checked",
+                            "complete", "completed", "done"}:
+                        sub["estado"] = "Completado"
+                    elif valor_marcado in {
+                            "false", "0", "no", "unchecked", "pending",
+                            "incomplete", "todo"}:
+                        sub["estado"] = "Pendiente"
             sub["fecha_limite"] = _fecha(
                 _obtener_alias(bruto, campos["fecha_limite"]))
         if sub.get("pendiente"):
@@ -212,6 +236,8 @@ def resumen() -> dict:
     padres = []
     for registro in registros:
         fila = {campo: _obtener(registro, campo) for campo in _CAMPOS}
+        fila["es_checklist"] = bool(_valores_anidados(
+            registro, _CHECKLIST))
         fila["subpendientes"] = _normalizar_subpendientes(registro)
         fila["fecha_registro"] = _fecha(
             next((registro[k] for k in registro
