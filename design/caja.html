@@ -617,8 +617,8 @@ window.HOJA = {
     var filaC = function (nombre, g, esTotal) {
       return '<tr' + (esTotal ? ' class="total"' : '') + '><td class="obra">' + esc(nombre) + '</td>' +
         (conSaldo ? (g.ini === null ? '<td class="num">' + NEc + '</td>' : celdaC(g.ini)) : '') +
-        '<td class="num">' + soles(g.e + g.tr) +
-        (g.tr ? '<span class="ob-sub">presupuesto ' + soles(g.tr) + '</span>' : '') + '</td>' +
+        '<td class="num">' + soles(g.e) + '</td>' +
+        '<td class="num">' + soles(g.tr) + '</td>' +
         '<td class="num">' + soles(g.s) + '</td>' +
         '<td class="num">' + soles(g.ti) + '</td>' +
         '<td class="num">' + soles(g.ts) +
@@ -632,13 +632,13 @@ window.HOJA = {
         '<div class="envoltura-tabla"><table class="datos"><thead><tr>' +
         '<th>' + esc(primera) + '</th>' +
         (conSaldo ? '<th class="num">' + esc(rotIni) + '</th>' : '') +
-        '<th class="num">Ingresos</th><th class="num">Egresos</th>' +
+        '<th class="num">Ingresos</th><th class="num">Presupuestos</th><th class="num">Egresos</th>' +
         '<th class="num">Traspasos recibidos</th><th class="num">Traspasos enviados</th>' +
         (conSaldo ? '<th class="num">' + esc(rotFin) + '</th>' : '') +
         '</tr></thead><tbody>';
       if (!grupos.length) {
         t += '<tr><td class="obra">' + NEc + '</td>' +
-          '<td class="num">' + NEc + '</td><td class="num">' + NEc + '</td>' +
+          '<td class="num">' + NEc + '</td><td class="num">' + NEc + '</td><td class="num">' + NEc + '</td>' +
           '<td class="num">' + NEc + '</td><td class="num">' + NEc + '</td>' +
           (conSaldo ? '<td class="num">' + NEc + '</td><td class="num">' + NEc + '</td>' : '') +
           '</tr>';
@@ -708,6 +708,7 @@ window.HOJA = {
         '<th>Cuenta</th>' +
         '<th class="num">' + esc(this._rotIni) + '</th>' +
         '<th class="num">Ingresos ' + esc(this._rotMov) + '</th>' +
+        '<th class="num">Presupuestos ' + esc(this._rotMov) + '</th>' +
         '<th class="num">Egresos ' + esc(this._rotMov) + '</th>' +
         '<th class="num">Traspasos recibidos</th>' +
         '<th class="num">Traspasos enviados</th>' +
@@ -717,7 +718,7 @@ window.HOJA = {
         h += '<tr><td class="obra">' + NE + '</td><td class="num">' + NE + '</td>' +
           '<td class="num">' + NE + '</td><td class="num">' + NE + '</td>' +
           '<td class="num">' + NE + '</td><td class="num">' + NE + '</td>' +
-          '<td class="num">' + NE + '</td></tr>';
+          '<td class="num">' + NE + '</td><td class="num">' + NE + '</td></tr>';
       }
       this._vista.forEach(function (x) {
         T.ini += x.ini || 0; T.tr += x.tr; T.e += x.e; T.s += x.s;
@@ -727,8 +728,8 @@ window.HOJA = {
           (x.nota ? '<span class="ob-sub"> ' + esc(x.nota) + '</span>' : '') +
           celBrecha(x.cuenta) + '</td>' +
           '<td class="num"' + rojo(x.ini || 0) + '>' + (x.ini !== null ? soles(x.ini) : NE) + '</td>' +
-          '<td class="num">' + soles(x.e + x.tr) +
-          (x.tr ? '<span class="ob-sub">presupuesto ' + soles(x.tr) + '</span>' : '') + '</td>' +
+          '<td class="num">' + soles(x.e) + '</td>' +
+          '<td class="num">' + soles(x.tr) + '</td>' +
           '<td class="num">' + soles(x.s) + '</td>' +
           '<td class="num">' + soles(x.ti) + '</td>' +
           '<td class="num">' + soles(x.ts) + '</td>' +
@@ -737,8 +738,8 @@ window.HOJA = {
       if (this._vista.length) {
         h += '<tr class="total"><td class="obra">TOTAL</td>' +
           '<td class="num"' + rojo(T.ini) + '>' + soles(T.ini) + '</td>' +
-          '<td class="num">' + soles(T.e + T.tr) +
-          (T.tr ? '<span class="ob-sub">presupuesto ' + soles(T.tr) + '</span>' : '') + '</td>' +
+          '<td class="num">' + soles(T.e) + '</td>' +
+          '<td class="num">' + soles(T.tr) + '</td>' +
           '<td class="num">' + soles(T.s) + '</td>' +
           '<td class="num">' + soles(T.ti) + '</td>' +
           '<td class="num">' + soles(T.ts) + '</td>' +
@@ -748,11 +749,11 @@ window.HOJA = {
       if (esHoy) {
         h += '<tr class="total"><td class="obra">Compras pendientes de pago · ' +
           ent(this._ocPendN) + ' órdenes</td>' +
-          '<td class="num"></td><td class="num"></td><td class="num"></td>' +
+          '<td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td>' +
           '<td class="num"></td><td class="num"></td>' +
           '<td class="num" style="color:var(--rojo)">− ' + soles(this._ocPend) + '</td></tr>' +
           '<tr class="total"><td class="obra">Obligaciones por pagar en AXION · Administración</td>' +
-          '<td class="num"></td><td class="num"></td><td class="num"></td>' +
+          '<td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td>' +
           '<td class="num"></td><td class="num"></td>' +
           '<td class="num">' + NE + '</td></tr>';
       }

@@ -67,6 +67,9 @@ datos nuevos.
 
 En Caja, los movimientos entre cuentas se suman o restan del saldo según su
 sentido en AXION y se muestran en columnas separadas de ingresos y egresos.
+Los presupuestos reconocidos por AXION se muestran aparte de los ingresos y
+se conservan en el cálculo del saldo. «Presup. Urgencia» no tiene actualmente
+un equivalente en AXION y no se contabiliza como ingreso.
 En Resumen, la ventana «El dinero, cuenta por cuenta» sigue el año y mes del
 filtro principal y muestra sus saldos, movimientos y traspasos por separado.
 El control incluye 2025, el año actual y el anterior. Si falta la apertura de enero o

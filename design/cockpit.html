@@ -22,7 +22,7 @@
            alt="Habitat Inmobiliaria">
       <div class="hoja-nombre" id="hoja-nombre">Cockpit</div>
       <div class="cabecera-der" id="cab-der"
-           data-version="sin versión">cargando…</div>
+           data-version="v53 · d2261c0 · 2027-01-01">cargando…</div>
       <button class="btn-act" id="btn-act" title="Actualizar ahora" aria-label="Actualizar ahora">Actualizar ahora</button>
       <button class="btn-instalar" id="btn-instalar" type="button" title="Instalar la app" aria-label="Instalar la app" hidden>Instalar app</button>
       <a class="salir" id="salir" href="/salir" hidden>Salir</a>
@@ -147,16 +147,13 @@ window.REGISTRO = {};
       var Fb0 = ((D.libro || {}).filas) || {};
       var noms0 = Fb0.cuenta || [], obrasLib0 = Fb0.obra || [];
       var rxTraspasoIngreso = /se\s+(deposit[oó]|retir[oó])|retiro\s+de|traspaso/i;
-      var esFilaSaldo = function (r) {
-        return r[7] === "presupuesto" &&
-          String(r[3] || "").trim().toUpperCase().indexOf("SALDO") === 0;
-      };
-      var entroDe = function (pref, sinTraspasos) {
+      var sumarEntradas = function (pref, clase, sinTraspasos) {
         var s = 0;
         (Fb0.f || []).forEach(function (r) {
           if (pref && String(r[0] || "").indexOf(pref) !== 0) return;
-          if (r[7] !== "venta" && r[7] !== "presupuesto") return;
-          if (esFilaSaldo(r)) return;
+          if (r[7] !== clase) return;
+          if (clase === "presupuesto" &&
+              String(r[3] || "").trim().toUpperCase().indexOf("SALDO") === 0) return;
           if (sinTraspasos && rxTraspasoIngreso.test(String(r[3] || ""))) return;
           var cu = noms0[r[6]];
           if (!entraBanco(cu)) return;
@@ -169,6 +166,10 @@ window.REGISTRO = {};
         });
         return s;
       };
+      var entroDe = function (pref, sinTraspasos) {
+        return sumarEntradas(pref, "venta", sinTraspasos);
+      };
+      var presupuestoDe = function (pref) { return sumarEntradas(pref, "presupuesto", true); };
 
       var salioDe = function (pref) {
         var Fb = ((D.libro || {}).filas) || {};
@@ -863,12 +864,13 @@ window.REGISTRO = {};
       }
       h += '</div>';
 
-      var entroMes = {}, salioMes = {}, entroSinTraspasosMes = {}, maxBar = 1;
+      var entroMes = {}, salioMes = {}, entroSinTraspasosMes = {}, presupuestoMes = {}, maxBar = 1;
       vivos.forEach(function (m) {
         var pm = String(anioCaja) + "-" + (m.mes < 10 ? "0" : "") + m.mes;
         entroMes[m.mes] = entroDe(pm);
         salioMes[m.mes] = hayFiltro ? salioDe(pm) : (m.salio || 0);
         entroSinTraspasosMes[m.mes] = entroDe(pm, true);
+        presupuestoMes[m.mes] = presupuestoDe(pm);
         maxBar = Math.max(maxBar, entroMes[m.mes], salioMes[m.mes]);
       });
       var entro25 = {}, salio25 = {}, hay25 = false;
@@ -950,6 +952,7 @@ window.REGISTRO = {};
       this._historico = historico;
       this._entroMes = entroMes; this._salioMes = salioMes;
       this._entroSinTraspasosMes = entroSinTraspasosMes;
+      this._presupuestoMes = presupuestoMes;
       this._hayFiltro = hayFiltro; this._CE = D.caja_encadenada || {};
       this._anioCaja = anioCaja; this._prefP = prefP; this._P2 = P2;
       this._neta = neta; this._entro = entro; this._salio = salio;
@@ -1118,33 +1121,33 @@ window.REGISTRO = {};
           else arranque += c.ap;
           (c.meses || []).forEach(function (f) {
             var m = porMes[f.m] = porMes[f.m] ||
-              {e: 0, s: 0, ti: 0, ts: 0, saldo: 0, incompleto: false};
-            m.e += f.e || 0; m.s += f.s || 0;
+              {e: 0, p: 0, s: 0, ti: 0, ts: 0, saldo: 0, incompleto: false};
+            m.e += f.v || 0; m.p += f.tr || 0; m.s += f.s || 0;
             m.ti += f.tr_entrada || 0; m.ts += f.tr_salida || 0;
             m.saldo += f.ax || 0;
             m.incompleto = m.incompleto || !!f.traspasos_sin_tipo;
           });
         });
-        var anterior = arranque, tot = {e: 0, s: 0, ti: 0, ts: 0}, filasCC = '';
+        var anterior = arranque, tot = {e: 0, p: 0, s: 0, ti: 0, ts: 0}, filasCC = '';
         var mesesCC = Object.keys(porMes).map(Number).sort(function (a, b) { return a - b; });
         mesesCC.forEach(function (n) {
           var m = porMes[n];
-          tot.e += m.e; tot.s += m.s; tot.ti += m.ti; tot.ts += m.ts;
+          tot.e += m.e; tot.p += m.p; tot.s += m.s; tot.ti += m.ti; tot.ts += m.ts;
           filasCC += '<tr><td class="obra">' + esc(MESL[n]) + '</td>' +
             '<td class="num">' + soles(anterior) + '</td><td class="num">' + soles(m.e) +
-            '</td><td class="num">' + soles(m.s) + '</td><td class="num">' + soles(m.ti) +
+            '</td><td class="num">' + soles(m.p) + '</td><td class="num">' + soles(m.s) + '</td><td class="num">' + soles(m.ti) +
             '</td><td class="num">' + soles(m.ts) + '</td><td class="num">' +
             soles(m.saldo) + (sinApertura || m.incompleto
               ? '<span class="ob-sub">saldo estimado · datos sin verificar</span>' : '') + '</td></tr>';
           anterior = m.saldo;
         });
         return '<div class="envoltura-tabla"><table class="datos"><thead><tr>' +
-          '<th>Mes</th><th class="num">Saldo inicial</th><th class="num">Ingresos</th>' +
+          '<th>Mes</th><th class="num">Saldo inicial</th><th class="num">Ingresos</th><th class="num">Presupuestos</th>' +
           '<th class="num">Egresos</th><th class="num">Traspasos recibidos</th>' +
           '<th class="num">Traspasos enviados</th><th class="num">Saldo final</th>' +
           '</tr></thead><tbody>' + filasCC +
           '<tr class="total"><td class="obra">TOTAL</td><td class="num">' + soles(arranque) +
-          '</td><td class="num">' + soles(tot.e) + '</td><td class="num">' + soles(tot.s) +
+          '</td><td class="num">' + soles(tot.e) + '</td><td class="num">' + soles(tot.p) + '</td><td class="num">' + soles(tot.s) +
           '</td><td class="num">' + soles(tot.ti) + '</td><td class="num">' + soles(tot.ts) +
           '</td><td class="num">' + soles(anterior) +
           (sinApertura || mesesCC.some(function (n) { return porMes[n].incompleto; })
@@ -1165,13 +1168,14 @@ window.REGISTRO = {};
         if (c.cu !== "SIN BANCO") return;
         (c.meses || []).forEach(function (f) { sinBancoMes[f.m] = f.ax; });
       });
-      var filas = '', acum = arr, tE = 0, tS = 0;
+      var filas = '', acum = arr, tE = 0, tP = 0, tS = 0;
       var ultReal = null, ultDif = null, ultMes = 0, ultCalc = null, esUltimo = false;
       (this._vivos || []).forEach(function (m) {
         var e = self._entroSinTraspasosMes[m.mes] || 0;
+        var p = (self._presupuestoMes || {})[m.mes] || 0;
         var s = self._salioMes[m.mes] || 0;
         var ini = acum;
-        acum = ini + e - s; tE += e; tS += s;
+        acum = ini + e + p - s; tE += e; tP += p; tS += s;
         var r = reales[m.mes] || {};
         var real = (r.real === null || r.real === undefined) ? null : Number(r.real);
         var fueraDe = sinBancoMes[m.mes] || 0;
@@ -1186,19 +1190,21 @@ window.REGISTRO = {};
           '</td>' +
           '<td class="num">' + soles(ini) + '</td>' +
           '<td class="num">' + soles(e) + '</td>' +
+          '<td class="num">' + soles(p) + '</td>' +
           '<td class="num">' + soles(s) + '</td>' +
           '<td class="num"' + (acum < 0 ? ' style="color:var(--rojo)"' : '') + '>' +
           soles(acum) + '</td>' +
           '</tr>';
       });
       var h = '<div class="envoltura-tabla"><table class="datos"><thead><tr>' +
-        '<th>Mes</th><th class="num">Saldo inicial</th><th class="num">Entró</th>' +
+        '<th>Mes</th><th class="num">Saldo inicial</th><th class="num">Ingresos</th><th class="num">Presupuestos</th>' +
         '<th class="num">Salió</th><th class="num">Saldo final</th>' +
         '</tr></thead><tbody>' +
         filas +
         '<tr class="total"><td class="obra">' + esc(String(this._anioCaja)) + ' · del arranque a hoy</td>' +
         '<td class="num">' + soles(arr) + '</td>' +
         '<td class="num">' + soles(tE) + '</td>' +
+        '<td class="num">' + soles(tP) + '</td>' +
         '<td class="num">' + soles(tS) + '</td>' +
         '<td class="num"' + (acum < 0 ? ' style="color:var(--rojo)"' : '') + '>' + soles(acum) + '</td>' +
         '</tr>' +
@@ -1531,13 +1537,13 @@ window.REGISTRO = {};
           });
           var desdeSaldo = mesSaldo || 1, hastaSaldo = mesSaldo || ultimoSaldo;
           var colsPeriodo = [{rot: "Cuenta"}, {rot: "Saldo inicial", num: true},
-            {rot: "Ingresos", num: true}, {rot: "Egresos", num: true},
+            {rot: "Ingresos", num: true}, {rot: "Presupuestos", num: true}, {rot: "Egresos", num: true},
             {rot: "Traspasos recibidos", num: true}, {rot: "Traspasos enviados", num: true},
             {rot: "Saldo final", num: true}];
           var hPeriodo = t + '<i data-modal-ancho="1" hidden></i><h3>El dinero, cuenta por cuenta · ' +
             esc((mesSaldo ? MESL[mesSaldo] + " " : "") + anioSaldo) + '</h3>' +
             cabeza(colsPeriodo, "tj-3 cab-fija");
-          var totPeriodo = [0, 0, 0, 0, 0, 0], faltaPeriodo = [false, false, false, false, false, false],
+          var totPeriodo = [0, 0, 0, 0, 0, 0, 0], faltaPeriodo = [false, false, false, false, false, false, false],
               nPeriodo = 0;
           (controlPeriodo.cuentas || []).slice().sort(function (a, b) {
             return ordenCuenta(a.cu, b.cu);
@@ -1550,14 +1556,15 @@ window.REGISTRO = {};
             var sinApertura = cuenta.ap === null || cuenta.ap === undefined;
             var inicio = sinApertura ? null : (desdeSaldo === 1 ? cuenta.ap :
               (porMes[desdeSaldo - 1] ? porMes[desdeSaldo - 1].ax : null));
-            var valores = [inicio, 0, 0, 0, 0, mesFinal.ax], dupSaldo = 0;
+            var valores = [inicio, 0, 0, 0, 0, 0, mesFinal.ax], dupSaldo = 0;
             for (var nSaldo = desdeSaldo; nSaldo <= hastaSaldo; nSaldo++) {
               var mes = porMes[nSaldo];
               if (!mes) continue;
-              valores[1] += (mes.v || 0) + (mes.tr || 0);
-              valores[2] += mes.s || 0;
-              valores[3] += mes.tr_entrada || 0;
-              valores[4] += mes.tr_salida || 0;
+              valores[1] += mes.v || 0;
+              valores[2] += mes.tr || 0;
+              valores[3] += mes.s || 0;
+              valores[4] += mes.tr_entrada || 0;
+              valores[5] += mes.tr_salida || 0;
               dupSaldo += mes.dup || 0;
             }
             var avisos = [];
@@ -1610,6 +1617,7 @@ window.REGISTRO = {};
         var colsS = [{rot: "Cuenta"},
           {rot: "Inició " + (mesCorte || "el mes"), m: "Inició " + mCorto, num: true},
           {rot: "Ingresos " + (mesCorte || "del mes"), m: "Ingresos " + mCorto, num: true},
+          {rot: "Presupuestos " + (mesCorte || "del mes"), m: "Presupuestos " + mCorto, num: true},
           {rot: "Egresos " + (mesCorte || "del mes"), m: "Egresos " + mCorto, num: true},
           {rot: "Hoy · AXION" + (this._fechaTope ? " · " + this._fechaTope.slice(8, 10) +
                 " de " + (MESL[Number(this._fechaTope.slice(5, 7))] || "").toLowerCase() : ""),
@@ -1617,10 +1625,10 @@ window.REGISTRO = {};
         var hS = t + '<i data-modal-ancho="1" hidden></i><h3>El dinero, cuenta por cuenta' +
           (this._fechaTope ? ' · al ' + esc(this._fechaTope) : '') + '</h3>' + cabeza(colsS, "tj-3 cab-fija");
         if (!(this._saldos || []).length) return hS + filaNE(colsS) + cierra;
-        var tC = 0, tI = 0, tE = 0, tB = 0, tD = 0, nB = 0, tA = 0;
+        var tC = 0, tI = 0, tP = 0, tE = 0, tB = 0, tD = 0, nB = 0, tA = 0;
         this._saldos.forEach(function (x) {
-          var ingM = x.tr + x.e, egrM = x.s, hayMov = !!(ingM || egrM);
-          tC += x.cierre || 0; tI += ingM; tE += egrM;
+          var ingM = x.e, egrM = x.s, hayMov = !!(ingM || x.tr || egrM);
+          tC += x.cierre || 0; tI += ingM; tP += x.tr; tE += egrM;
           var rot = rotFuente(x.fuente);
           var sub = [rot, x.nota].filter(function (s) { return !!s; }).join(" · ");
           var tieneB = x.bhoy !== undefined && x.bhoy !== null;
@@ -1632,8 +1640,8 @@ window.REGISTRO = {};
           hS += '<tr><td class="obra">' + esc(x.cu) +
             (sub ? '<span class="ob-sub"> ' + esc(sub) + '</span>' : '') + '</td>' +
             '<td class="num">' + (x.cierre !== null ? soles(x.cierre) : NE) + '</td>' +
-            '<td class="num">' + (hayMov ? soles(ingM) +
-              (x.tr ? '<span class="ob-sub">presupuesto ' + soles(x.tr) + '</span>' : '') : NE) + '</td>' +
+            '<td class="num">' + (hayMov ? soles(ingM) : NE) + '</td>' +
+            '<td class="num">' + (hayMov ? soles(x.tr) : NE) + '</td>' +
             '<td class="num">' + (hayMov ? soles(egrM) : NE) + '</td>' +
             '<td class="num"' + (x.saldo < 0 ? ' style="color:var(--rojo)"' : '') + '>' +
             soles(x.saldo) + '</td>' +
@@ -1642,6 +1650,7 @@ window.REGISTRO = {};
         hS += '<tr class="total"><td class="obra">TOTAL</td>' +
           '<td class="num">' + soles(tC) + '</td>' +
           '<td class="num">' + soles(tI) + '</td>' +
+          '<td class="num">' + soles(tP) + '</td>' +
           '<td class="num">' + soles(tE) + '</td>' +
           '<td class="num"' + (this._totSaldo < 0 ? ' style="color:var(--rojo)"' : '') + '>' +
           soles(this._totSaldo) + '</td></tr>';
@@ -1776,7 +1785,7 @@ window.REGISTRO = {};
           return r[6] === iL && String(r[0]).slice(0, 7) === preQ; });
         movs.sort(function (a, b) { return b[4] - a[4]; });
         var colsD = [{rot: "Fecha"}, {rot: "Concepto"}, {rot: "Movimiento"},
-                     {rot: "Entró", num: true}, {rot: "Salió", num: true},
+                     {rot: "Entró", num: true}, {rot: "Presupuestos", num: true}, {rot: "Salió", num: true},
                      {rot: "Traspasos recibidos", num: true},
                      {rot: "Traspasos enviados", num: true}];
         hQ += '<h3>Los movimientos, de mayor a menor</h3>' +
@@ -1789,7 +1798,8 @@ window.REGISTRO = {};
           var esTraspaso = r[7] === "otro" &&
             String(movL[r[1]] || "").trim().toLowerCase() === "movimiento entre cuentas";
           var tipo = String(r[8] || "").trim().toLowerCase();
-          var entra = !esSaldo && (r[7] === "venta" || r[7] === "presupuesto");
+          var entra = r[7] === "venta";
+          var presupuesto = !esSaldo && r[7] === "presupuesto";
           var sale = r[7] === "gasto";
           var trEntrada = esTraspaso && tipo === "ingreso";
           var trSalida = esTraspaso && tipo === "egreso";
@@ -1800,6 +1810,7 @@ window.REGISTRO = {};
             (esTraspaso && !trEntrada && !trSalida ? '<span class="ob-sub">sentido no disponible</span>' : '') +
             '</td><td>' + esc(movL[r[1]] || NE) + '</td>' +
             '<td class="num">' + (entra ? soles(r[4]) : "") + '</td>' +
+            '<td class="num">' + (presupuesto ? soles(r[4]) : "") + '</td>' +
             '<td class="num"' + (sale ? ' style="color:var(--rojo)"' : '') + '>' +
             (sale ? soles(r[4]) : "") + '</td>' +
             '<td class="num">' + (trEntrada ? soles(r[4]) : "") + '</td>' +
@@ -1812,7 +1823,7 @@ window.REGISTRO = {};
               ? '<span class="ob-sub">' + (movs.length - fQ.n) + ' fila' +
                 (movs.length - fQ.n > 1 ? 's' : '') + ' «SALDO» más, que no suman</span>'
               : '') + '</td><td></td>' +
-            '<td class="num">' + soles(fQ.v + fQ.tr) + '</td>' +
+            '<td class="num">' + soles(fQ.v) + '</td><td class="num">' + soles(fQ.tr) + '</td>' +
             '<td class="num"' + (fQ.s > 0 ? ' style="color:var(--rojo)"' : '') + '>' +
             soles(fQ.s) + '</td><td class="num">' + soles(fQ.tr_entrada || 0) +
             '</td><td class="num">' + soles(fQ.tr_salida || 0) + '</td></tr>';
@@ -2220,9 +2231,7 @@ window.REGISTRO = {};
       var filas = [], n = 0, monto = 0;
       (Fb0.f || []).forEach(function (r) {
         if (pref && String(r[0] || "").indexOf(pref) !== 0) return;
-        if (r[7] !== "venta" && r[7] !== "presupuesto") return;
-        if (r[7] === "presupuesto" &&
-            String(r[3] || "").trim().toUpperCase().indexOf("SALDO") === 0) return;
+        if (r[7] !== "venta") return;
         var cu = noms0[r[6]];
         if (!entraBanco(cu)) return;
         if (!self._entraRSCuenta(cu)) return;
@@ -2925,8 +2934,8 @@ window.REGISTRO = {};
       var filaC = function (nombre, g, esTotal) {
         return '<tr' + (esTotal ? ' class="total"' : '') + '><td class="obra">' + esc(nombre) + '</td>' +
           (conSaldo ? (g.ini === null ? '<td class="num">' + NEc + '</td>' : celdaC(g.ini)) : '') +
-          '<td class="num">' + soles(g.e + g.tr) +
-          (g.tr ? '<span class="ob-sub">presupuesto ' + soles(g.tr) + '</span>' : '') + '</td>' +
+          '<td class="num">' + soles(g.e) + '</td>' +
+          '<td class="num">' + soles(g.tr) + '</td>' +
           '<td class="num">' + soles(g.s) + '</td>' +
           '<td class="num">' + soles(g.ti) + '</td>' +
           '<td class="num">' + soles(g.ts) +
@@ -2940,13 +2949,13 @@ window.REGISTRO = {};
           '<div class="envoltura-tabla"><table class="datos"><thead><tr>' +
           '<th>' + esc(primera) + '</th>' +
           (conSaldo ? '<th class="num">' + esc(rotIni) + '</th>' : '') +
-          '<th class="num">Ingresos</th><th class="num">Egresos</th>' +
+          '<th class="num">Ingresos</th><th class="num">Presupuestos</th><th class="num">Egresos</th>' +
           '<th class="num">Traspasos recibidos</th><th class="num">Traspasos enviados</th>' +
           (conSaldo ? '<th class="num">' + esc(rotFin) + '</th>' : '') +
           '</tr></thead><tbody>';
         if (!grupos.length) {
           t += '<tr><td class="obra">' + NEc + '</td>' +
-            '<td class="num">' + NEc + '</td><td class="num">' + NEc + '</td>' +
+            '<td class="num">' + NEc + '</td><td class="num">' + NEc + '</td><td class="num">' + NEc + '</td>' +
             '<td class="num">' + NEc + '</td><td class="num">' + NEc + '</td>' +
             (conSaldo ? '<td class="num">' + NEc + '</td><td class="num">' + NEc + '</td>' : '') +
             '</tr>';
@@ -3016,6 +3025,7 @@ window.REGISTRO = {};
           '<th>Cuenta</th>' +
           '<th class="num">' + esc(this._rotIni) + '</th>' +
           '<th class="num">Ingresos ' + esc(this._rotMov) + '</th>' +
+          '<th class="num">Presupuestos ' + esc(this._rotMov) + '</th>' +
           '<th class="num">Egresos ' + esc(this._rotMov) + '</th>' +
           '<th class="num">Traspasos recibidos</th>' +
           '<th class="num">Traspasos enviados</th>' +
@@ -3025,7 +3035,7 @@ window.REGISTRO = {};
           h += '<tr><td class="obra">' + NE + '</td><td class="num">' + NE + '</td>' +
             '<td class="num">' + NE + '</td><td class="num">' + NE + '</td>' +
             '<td class="num">' + NE + '</td><td class="num">' + NE + '</td>' +
-            '<td class="num">' + NE + '</td></tr>';
+            '<td class="num">' + NE + '</td><td class="num">' + NE + '</td></tr>';
         }
         this._vista.forEach(function (x) {
           T.ini += x.ini || 0; T.tr += x.tr; T.e += x.e; T.s += x.s;
@@ -3035,8 +3045,8 @@ window.REGISTRO = {};
             (x.nota ? '<span class="ob-sub"> ' + esc(x.nota) + '</span>' : '') +
             celBrecha(x.cuenta) + '</td>' +
             '<td class="num"' + rojo(x.ini || 0) + '>' + (x.ini !== null ? soles(x.ini) : NE) + '</td>' +
-            '<td class="num">' + soles(x.e + x.tr) +
-            (x.tr ? '<span class="ob-sub">presupuesto ' + soles(x.tr) + '</span>' : '') + '</td>' +
+            '<td class="num">' + soles(x.e) + '</td>' +
+            '<td class="num">' + soles(x.tr) + '</td>' +
             '<td class="num">' + soles(x.s) + '</td>' +
             '<td class="num">' + soles(x.ti) + '</td>' +
             '<td class="num">' + soles(x.ts) + '</td>' +
@@ -3045,8 +3055,8 @@ window.REGISTRO = {};
         if (this._vista.length) {
           h += '<tr class="total"><td class="obra">TOTAL</td>' +
             '<td class="num"' + rojo(T.ini) + '>' + soles(T.ini) + '</td>' +
-            '<td class="num">' + soles(T.e + T.tr) +
-            (T.tr ? '<span class="ob-sub">presupuesto ' + soles(T.tr) + '</span>' : '') + '</td>' +
+            '<td class="num">' + soles(T.e) + '</td>' +
+            '<td class="num">' + soles(T.tr) + '</td>' +
             '<td class="num">' + soles(T.s) + '</td>' +
             '<td class="num">' + soles(T.ti) + '</td>' +
             '<td class="num">' + soles(T.ts) + '</td>' +
@@ -3056,11 +3066,11 @@ window.REGISTRO = {};
         if (esHoy) {
           h += '<tr class="total"><td class="obra">Compras pendientes de pago · ' +
             ent(this._ocPendN) + ' órdenes</td>' +
-            '<td class="num"></td><td class="num"></td><td class="num"></td>' +
+            '<td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td>' +
             '<td class="num"></td><td class="num"></td>' +
             '<td class="num" style="color:var(--rojo)">− ' + soles(this._ocPend) + '</td></tr>' +
             '<tr class="total"><td class="obra">Obligaciones por pagar en AXION · Administración</td>' +
-            '<td class="num"></td><td class="num"></td><td class="num"></td>' +
+            '<td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td>' +
             '<td class="num"></td><td class="num"></td>' +
             '<td class="num">' + NE + '</td></tr>';
         }
